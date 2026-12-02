@@ -77,6 +77,10 @@ def nextep_include_unaired():
     return get_bool('nextep.include_unaired', False)
 
 
+def nextep_include_watchlists():
+    return get_bool('nextep.include_watchlists', False)
+
+
 def nextep_sort_key():
     return get_setting('nextep.sort_key', 'last_played')
 

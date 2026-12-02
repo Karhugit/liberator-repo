@@ -53,7 +53,33 @@ def _build_meta(client, media_type, tmdb_id, params):
         meta['absolute_episode'] = str(params.get('absolute_episode') or params.get('abs_ep'))
 
     if media_type == 'movie':
-        data = client.get_movie_details({'tmdb_id': tmdb_id, 'user': trakt_user()}) or {}
+        data = {}
+        if tmdb_id:
+            try:
+                data = client.get_movie_details({'tmdb_id': tmdb_id, 'user': trakt_user()}) or {}
+            except OracClientError as exc:
+                logger('Sources', f'get_movie_details fallback check for tmdb={tmdb_id}: {exc}')
+        if (not data or not data.get('title')) and meta.get('anilist_id'):
+            try:
+                anime_info = client.get_anime_info({'anilist_id': meta['anilist_id']}) or {}
+                anime_data = anime_info.get('anime') or anime_info
+                if anime_data and (anime_info.get('success', True) or anime_data.get('title')):
+                    disp_title = anime_data.get('title') or anime_data.get('english_title') or anime_data.get('romaji_title') or meta['title']
+                    meta.update({
+                        'tmdb_id': anime_data.get('tmdb_id') or tmdb_id or '',
+                        'title': disp_title,
+                        'year': anime_data.get('year') or anime_data.get('season_year') or meta['year'],
+                        'imdb_id': anime_data.get('imdb_id', ''),
+                        'tvdb_id': anime_data.get('tvdb_id', 0),
+                        'poster': anime_data.get('poster_path') or EMPTY_POSTER,
+                        'fanart': anime_data.get('fanart_path') or FANART_PATH,
+                        'clearlogo': '',
+                        'overview': anime_data.get('overview', ''),
+                        'genres': anime_data.get('genres', []),
+                    })
+                    return meta
+            except OracClientError as exc:
+                logger('Sources', f'Anime movie info fallback failed: {exc}')
         meta.update({
             'title': data.get('title') or meta['title'],
             'year': data.get('year') or meta['year'],
@@ -67,7 +93,56 @@ def _build_meta(client, media_type, tmdb_id, params):
             'resume_point': data.get('percent_watched') or data.get('resume_point') or data.get('progress') or 0,
         })
     else:
-        data = client.get_show_details({'tmdb_id': tmdb_id, 'user': trakt_user()}) or {}
+        data = {}
+        if tmdb_id:
+            try:
+                data = client.get_show_details({'tmdb_id': tmdb_id, 'user': trakt_user()}) or {}
+            except OracClientError as exc:
+                logger('Sources', f'get_show_details fallback check for tmdb={tmdb_id}: {exc}')
+        if (not data or not data.get('title')) and meta.get('anilist_id'):
+            try:
+                anime_info = client.get_anime_info({'anilist_id': meta['anilist_id']}) or {}
+                anime_data = anime_info.get('anime') or anime_info
+                if anime_data and (anime_info.get('success', True) or anime_data.get('title')):
+                    ep_list = anime_data.get('episode_list') or anime_info.get('episode_list') or []
+                    s_num = int(season) if season is not None else 1
+                    e_num = int(episode) if episode is not None else 1
+                    abs_int = int(meta.get('absolute_episode') or e_num or 1)
+                    matched_ep = next(
+                        (
+                            ep for ep in ep_list
+                            if isinstance(ep, dict) and (
+                                ep.get('absolute_episode') == abs_int
+                                or ep.get('episode') == abs_int
+                                or (ep.get('western_season') == s_num and ep.get('western_episode') == e_num)
+                            )
+                        ),
+                        None,
+                    ) or {}
+                    disp_title = anime_data.get('title') or anime_data.get('english_title') or anime_data.get('romaji_title') or meta['title']
+                    meta.update({
+                        'tmdb_id': matched_ep.get('tmdb_id') or anime_data.get('tmdb_id') or tmdb_id or '',
+                        'title': disp_title,
+                        'year': anime_data.get('year') or anime_data.get('season_year') or meta['year'],
+                        'imdb_id': anime_data.get('imdb_id', ''),
+                        'tvdb_id': anime_data.get('tvdb_id', 0),
+                        'total_seasons': 1,
+                        'season': s_num,
+                        'episode': e_num,
+                        'ep_name': matched_ep.get('title') or f'Episode {abs_int}',
+                        'ep_thumb': matched_ep.get('thumbnail_path') or matched_ep.get('thumbnail') or anime_data.get('fanart_path') or '',
+                        'air_date': params.get('air_date') or '',
+                        'poster': anime_data.get('poster_path') or EMPTY_POSTER,
+                        'fanart': anime_data.get('fanart_path') or FANART_PATH,
+                        'clearlogo': '',
+                        'overview': matched_ep.get('overview') or anime_data.get('overview', ''),
+                        'genres': anime_data.get('genres', []),
+                        'resume_point': 0,
+                        'next_episode': None,
+                    })
+                    return meta
+            except OracClientError as exc:
+                logger('Sources', f'Anime episode info fallback failed: {exc}')
         s_num = int(season) if season is not None else 1
         e_num = int(episode) if episode is not None else 1
         ep_data = {}
@@ -314,7 +389,7 @@ def play(handle, params):
     force_direct_play = params.get('direct_play') == 'true' or handle < 0
     handle_used = False
 
-    if not tmdb_id:
+    if not tmdb_id and not params.get('anilist_id'):
         notification('Missing TMDB ID for playback')
         _fail_resolve(handle)
         return

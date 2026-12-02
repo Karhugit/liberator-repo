@@ -138,14 +138,19 @@ class ListsManager(BaseDialog):
 
     def _toggle_library(self, li, entry, update_action):
         try:
-            res = get_orac_client().update_list_library_status({
+            payload = {
                 'name': 'update_library_status',
                 'list_name': entry.get('name', ''),
                 'user': entry.get('user', ''),
                 'slug': entry.get('slug', ''),
-                'item_type': entry.get('item_type', 'movie'),
+                'item_type': entry.get('item_type') or 'all',
                 'update': update_action,
-            }) or {}
+            }
+            if entry.get('list_id'):
+                payload['list_id'] = entry['list_id']
+            if entry.get('source'):
+                payload['source'] = entry['source']
+            res = get_orac_client().update_list_library_status(payload) or {}
             if res.get('status') == 'success':
                 in_lib = update_action == 'Add'
                 entry['add_to_library'] = in_lib

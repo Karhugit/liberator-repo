@@ -14,6 +14,7 @@ from core.kodi import (
 from core.settings import (
     default_all_episodes,
     nextep_include_unaired,
+    nextep_include_watchlists,
     nextep_sort_descending,
     nextep_sort_key,
     show_specials,
@@ -130,7 +131,8 @@ def next_episodes(handle, params):
     try:
         client = get_orac_client()
         episodes_data = client.get_next_episodes({
-            'include_unaired': 'true' if nextep_include_unaired() else 'false'
+            'include_unaired': 'true' if nextep_include_unaired() else 'false',
+            'include_watchlists': 'true' if nextep_include_watchlists() else 'false',
         }) or []
     except OracClientError as exc:
         logger('TV', f'Error fetching next episodes: {exc}')

@@ -67,7 +67,11 @@ def get_lists(handle, params):
 
     try:
         client = get_orac_client()
-        req = {'name': list_type, 'list_type': list_type, 'exclude_empty': 'true'}
+        req = {
+            'name': list_type,
+            'list_type': list_type,
+            'exclude_empty': 'false' if list_type == 'generic_lists' else 'true',
+        }
         if item_type:
             req['item_type'] = item_type
         lists_data = client.get_lists(req) or []
@@ -96,15 +100,17 @@ def get_lists(handle, params):
             owner = entry.get('owner') or user
             add_to_library = bool(entry.get('add_to_library', False))
 
-            if user.lower() in _GENERIC_USERS and not add_to_library:
+            if list_type != 'generic_lists' and user.lower() in _GENERIC_USERS and not add_to_library:
                 continue
 
             item_count = entry.get('item_count')
-            entry_type = entry.get('item_type') or item_type or 'null'
+            entry_type = entry.get('item_type') or item_type or 'all'
             entry_list_type = entry.get('list_type') or list_type
             display_name = ' '.join(w.capitalize() for w in name.split())
-            if item_count is not None and owner:
+            if item_count is not None and int(item_count) > 0 and owner:
                 label = f'[COLOR {color}]{display_name} [I]({owner}) (x{item_count})[/I][/COLOR]'
+            elif owner:
+                label = f'[COLOR {color}]{display_name} [I]({owner})[/I][/COLOR]'
             else:
                 label = f'[COLOR {color}]{display_name}[/COLOR]'
 
@@ -115,6 +121,8 @@ def get_lists(handle, params):
                 'item_type': entry_type,
                 'user': owner,
                 'slug': slug,
+                'list_id': entry.get('list_id', ''),
+                'source': source,
             }
             cm = [
                 ('[B]Add to Shortcut Folder[/B]', RUN_PLUGIN % build_url({
@@ -159,9 +167,13 @@ def get_lists(handle, params):
 def build_list(handle, params):
     list_type = params.get('list_type', 'my_lists')
     list_name = params.get('list_name', 'List')
-    item_type = params.get('item_type', 'null')
+    item_type = params.get('item_type') or 'all'
+    if item_type in ('null', 'None', ''):
+        item_type = 'all'
     user = params.get('user', '')
     slug = params.get('slug', '')
+    list_id = params.get('list_id', '')
+    source = params.get('source', '')
     page_no = int(params.get('new_page', '1'))
     paginate_start = int(params.get('paginate_start', '0'))
 
@@ -171,11 +183,16 @@ def build_list(handle, params):
 
     try:
         client = get_orac_client()
-        items_data = client.get_list_overview({
+        req = {
             'name': slug or list_name,
             'item_type': item_type,
             'user': user,
-        }) or []
+        }
+        if list_id:
+            req['list_id'] = list_id
+        if source:
+            req['source'] = source
+        items_data = client.get_list_overview(req) or []
     except OracClientError as exc:
         _handle_orac_error(handle, exc)
         return
@@ -189,13 +206,13 @@ def build_list(handle, params):
     counts = {'movies': 0, 'tvshows': 0, 'episodes': 0}
 
     for raw in items_data:
-        mtype = raw.get('media_type') or raw.get('type') or item_type
+        mtype = (raw.get('media_type') or raw.get('type') or item_type or '').lower()
         built = None
         if mtype == 'movie':
             built = build_movie_item(raw, is_external=is_external, hide_watched=hide_watched)
             if built:
                 counts['movies'] += 1
-        elif mtype in ('show', 'tvshow'):
+        elif mtype in ('show', 'tvshow', 'tv'):
             built = build_tvshow_item(raw, is_external=is_external, hide_watched=hide_watched)
             if built:
                 counts['tvshows'] += 1
@@ -209,17 +226,22 @@ def build_list(handle, params):
 
     if total_pages > page_no and not (is_home and widget_hide_next_page()):
         next_page = str(page_no + 1)
+        next_params = {
+            'mode': 'lists.build_list',
+            'list_type': list_type,
+            'list_name': list_name,
+            'item_type': item_type,
+            'user': user,
+            'slug': slug,
+            'paginate_start': paginate_start,
+            'new_page': next_page,
+        }
+        if list_id:
+            next_params['list_id'] = list_id
+        if source:
+            next_params['source'] = source
         kodi_items.append(make_dir_item(
-            {
-                'mode': 'lists.build_list',
-                'list_type': list_type,
-                'list_name': list_name,
-                'item_type': item_type,
-                'user': user,
-                'slug': slug,
-                'paginate_start': paginate_start,
-                'new_page': next_page,
-            },
+            next_params,
             f'Next Page ({next_page}) >>',
             icon=NEXTPAGE_ICON,
             is_folder=True,
@@ -307,12 +329,13 @@ def manager_filtered(handle, params):
     kodi_items = []
 
     for entry in lists_data:
+        list_id = entry.get('list_id', '')
         name = entry.get('name') or entry.get('title') or entry.get('slug') or 'Unnamed List'
         slug = entry.get('slug') or name
         user = entry.get('user') or ''
         owner = entry.get('owner') or user
         source = (entry.get('source') or '').lower()
-        item_type = entry.get('item_type', 'movie')
+        item_type = entry.get('item_type') or params.get('item_type') or 'all'
         in_lib = bool(entry.get('add_to_library', False))
         color = _SOURCE_COLORS.get(source, 'FFADD8E6')
         display_name = ' '.join(w.capitalize() for w in name.split())
@@ -330,6 +353,8 @@ def manager_filtered(handle, params):
                 'list_name': name,
                 'user': user,
                 'slug': slug,
+                'list_id': list_id,
+                'source': source,
                 'item_type': item_type,
             }),
         )]
@@ -351,6 +376,8 @@ def manager_filtered(handle, params):
                 'item_type': item_type,
                 'user': owner,
                 'slug': slug,
+                'list_id': list_id,
+                'source': source,
             },
             label,
             icon=_SOURCE_ICONS.get(source, 'trakt'),
@@ -390,9 +417,11 @@ def manager_window(handle, params):
         'mode': 'lists.build_list',
         'list_type': 'my_lists',
         'list_name': selected.get('name', 'List'),
-        'item_type': selected.get('item_type', 'null'),
+        'item_type': selected.get('item_type') or 'all',
         'user': selected.get('owner') or selected.get('user', ''),
         'slug': selected.get('slug') or selected.get('name', ''),
+        'list_id': selected.get('list_id', ''),
+        'source': (selected.get('source') or '').lower(),
     })
     container_update(url)
 
@@ -400,14 +429,19 @@ def manager_window(handle, params):
 def toggle_library(handle, params):
     try:
         client = get_orac_client()
-        res = client.update_list_library_status({
+        payload = {
             'name': 'update_library_status',
             'list_name': params.get('list_name', ''),
             'user': params.get('user', ''),
             'slug': params.get('slug', ''),
-            'item_type': params.get('item_type', 'movie'),
+            'item_type': params.get('item_type') or 'all',
             'update': params.get('update', 'Add'),
-        }) or {}
+        }
+        if params.get('list_id'):
+            payload['list_id'] = params['list_id']
+        if params.get('source'):
+            payload['source'] = params['source']
+        res = client.update_list_library_status(payload) or {}
         if res.get('status') == 'success':
             notification('Library updated')
             container_refresh()
@@ -469,6 +503,8 @@ def manager_choice(handle, params):
             'item_type': media_type,
             'source': chosen.get('source', 'trakt'),
         }
+        if chosen.get('list_id'):
+            payload['list_id'] = chosen['list_id']
         res = (client.add_to_list(payload) if is_add else client.remove_from_list(payload)) or {}
         if res.get('status') == 'success':
             verb = 'Added to' if is_add else 'Removed from'

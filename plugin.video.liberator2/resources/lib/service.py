@@ -110,9 +110,13 @@ class LiberatorPlayer(xbmc.Player):
             return
         req = {
             'type': self.meta.get('media_type', 'movie'),
-            'tmdb_id': int(self.meta['tmdb_id']),
             'percent_watched': percent,
         }
+        raw_tmdb = self.meta.get('tmdb_id')
+        if raw_tmdb is not None and str(raw_tmdb).strip().isdigit():
+            req['tmdb_id'] = int(str(raw_tmdb).strip())
+        elif not self.meta.get('anilist_id'):
+            return
         if req['type'] == 'episode':
             req['season'] = int(self.meta['season'])
             req['episode'] = int(self.meta['episode'])

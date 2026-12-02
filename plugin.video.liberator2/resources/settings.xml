@@ -88,6 +88,11 @@
                     <default>false</default>
                     <control type="toggle"/>
                 </setting>
+                <setting id="nextep.include_watchlists" type="boolean" label="32356">
+                    <level>0</level>
+                    <default>false</default>
+                    <control type="toggle"/>
+                </setting>
                 <setting id="nextep.sort_key" type="string" label="32117">
                     <level>0</level>
                     <default>last_played</default>

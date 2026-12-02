@@ -1,3 +1,9 @@
+[COLOR dodgerblue][B]Version 0.1.5[/B][/COLOR]
+- Fixed Anime episodes view crashing with TypeError: 'int' object is not iterable (now renders episode_list with Western [SxxExx] badges, AniList playback metadata fallback, and non-numeric TMDb ID scrobble guard)
+- Fixed Lists Manager TV show lists (such as Trakt Trending Shows) returning empty by defaulting missing item_type to all and forwarding list_id and source across list views and library toggles
+- Fixed Movies and TV Shows -> Generic Lists returning empty by showing un-added generic lists cleanly without (x0) labels
+- Added Include watchlist(s) toggle in TV Shows & Episodes settings so Next Episodes can include the first unwatched episode from all Orac-authorized watchlists (Trakt, Simkl, MDBList, PunchPlay, TMDb)
+
 [COLOR dodgerblue][B]Version 0.1.4[/B][/COLOR]
 - Highlighted future-dated and unaired episodes in red italics across all episode title formats
 - Selecting a future-dated episode now shows "Please wait for release date!" before scraping

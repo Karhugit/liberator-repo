@@ -129,42 +129,107 @@ def anime_episodes(handle, params):
         end_directory(handle, cache_to_disc=False)
         return
 
+    if not resp.get('success', True) and not resp.get('anime'):
+        notification(resp.get('error') or f'Failed to load AniList #{anilist_id}')
+        end_directory(handle, cache_to_disc=False)
+        return
+
     info = resp.get('anime') or resp
-    show_title = info.get('title') or params.get('title') or 'Anime'
-    tmdb_id = info.get('tmdb_id') or params.get('tmdb_id')
+    show_title = info.get('title') or info.get('english_title') or info.get('romaji_title') or params.get('title') or f'Anime #{anilist_id}'
+    romaji_title = info.get('romaji_title') or ''
+    show_overview = info.get('overview') or ''
+    show_year = info.get('year') or info.get('season_year') or ''
+    tmdb_id = info.get('tmdb_id') or params.get('tmdb_id') or ''
     poster = info.get('poster_path') or EMPTY_POSTER
-    fanart = info.get('fanart_path') or FANART_PATH
-    episodes = resp.get('episodes') or info.get('episodes') or []
+    fanart = info.get('fanart_path') or poster or FANART_PATH
+
+    episodes = None
+    for candidate in (
+        info.get('episode_list'),
+        resp.get('episode_list'),
+        resp.get('episodes'),
+        info.get('episodes'),
+    ):
+        if isinstance(candidate, list) and candidate:
+            episodes = candidate
+            break
+
+    if not episodes:
+        raw_count = resp.get('episodes') if isinstance(resp.get('episodes'), int) else info.get('episodes')
+        try:
+            ep_count = int(raw_count or 0)
+        except (ValueError, TypeError):
+            ep_count = 0
+        ep_count = ep_count if 1 <= ep_count <= 500 else 1
+        episodes = [
+            {
+                'absolute_episode': i,
+                'episode': i,
+                'title': f'Episode {i}',
+                'tmdb_id': tmdb_id,
+                'western_season': 1,
+                'western_episode': i,
+            }
+            for i in range(1, ep_count + 1)
+        ]
 
     kodi_items = []
     for ep in episodes:
-        abs_ep = ep.get('absolute_episode') or ep.get('episode') or 1
-        s_num = ep.get('season') or 1
-        e_num = ep.get('tmdb_episode') or ep.get('episode') or abs_ep
+        if not isinstance(ep, dict):
+            continue
+        abs_ep = int(ep.get('absolute_episode') or ep.get('episode') or 1)
+        ep_tmdb_id = ep.get('tmdb_id') or tmdb_id or ''
+        w_season = ep.get('western_season') if ep.get('western_season') is not None else ep.get('season')
+        w_episode = ep.get('western_episode') if ep.get('western_episode') is not None else (
+            ep.get('tmdb_episode') if ep.get('tmdb_episode') is not None else ep.get('episode')
+        )
+        s_num = int(w_season) if w_season is not None else 1
+        e_num = int(w_episode) if w_episode is not None else abs_ep
         ep_title = ep.get('title') or f'Episode {abs_ep}'
-        label = f'{abs_ep:02d}. {ep_title}'
-        thumb = ep.get('thumbnail') or ep.get('episode_thumbnail_path') or fanart
+        watched = bool(ep.get('watched'))
+        thumb = ep.get('thumbnail_path') or ep.get('thumbnail') or ep.get('episode_thumbnail_path') or fanart
 
-        url = build_url({
+        if w_season is not None and w_episode is not None:
+            label = f'{abs_ep:02d}. {ep_title} [COLOR FF90EE90][S{s_num:02d}E{e_num:02d}][/COLOR]'
+        else:
+            label = f'{abs_ep:02d}. {ep_title}'
+
+        play_params = {
             'mode': 'playback.play',
             'media_type': 'episode',
-            'tmdb_id': tmdb_id or '',
+            'tmdb_id': ep_tmdb_id,
             'season': s_num,
             'episode': e_num,
             'anilist_id': anilist_id,
             'absolute_episode': abs_ep,
             'title': show_title,
-        })
+        }
+        if show_year:
+            play_params['year'] = str(show_year)
+        url = build_url(play_params)
+
         li = make_listitem(label)
         li.setArt({'poster': poster, 'fanart': fanart, 'thumb': thumb, 'icon': thumb})
         li.setProperty('IsPlayable', 'true')
+        plot_parts = [f'[B]Anime:[/B] {show_title}']
+        if romaji_title and romaji_title != show_title:
+            plot_parts.append(f'[B]Romaji:[/B] {romaji_title}')
+        ep_plot = ep.get('overview') or show_overview
+        if ep_plot:
+            plot_parts.extend(['', ep_plot])
+
         tag = li.getVideoInfoTag()
         tag.setMediaType('episode')
         tag.setTvShowTitle(show_title)
         tag.setTitle(ep_title)
-        tag.setSeason(int(s_num))
-        tag.setEpisode(int(e_num))
-        tag.setPlot(ep.get('overview') or '')
+        tag.setSeason(s_num)
+        tag.setEpisode(e_num)
+        tag.setPlot('\n'.join(plot_parts))
+        if watched:
+            tag.setPlaycount(1)
+        li.addContextMenuItems([
+            ('[B]Select Source[/B]', RUN_PLUGIN % build_url({**play_params, 'force_select': 'true'})),
+        ])
         kodi_items.append((url, li, False))
 
     is_ext = external()
