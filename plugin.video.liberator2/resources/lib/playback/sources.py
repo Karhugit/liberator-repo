@@ -409,6 +409,36 @@ def play(handle, params):
             _fail_resolve(handle)
             return
 
+        if (
+            media_type == 'episode'
+            and tmdb_id
+            and params.get('season') is not None
+            and params.get('episode') is not None
+            and not force_select
+        ):
+            local_ep = client.lookup_local_episode(tmdb_id, params['season'], params['episode'])
+            if local_ep and local_ep.get('found') and local_ep.get('stream_url'):
+                raw_url = local_ep['stream_url']
+                local_stream_url = f'{client.base_url}{raw_url}' if raw_url.startswith('/') else raw_url
+                logger('Sources', f"Playing pre-downloaded local episode directly (zero-scrape): {local_ep.get('release_name')}")
+                status, handle_used = play_and_verify(
+                    handle,
+                    local_stream_url,
+                    meta,
+                    splash=None,
+                    handle_used=handle_used,
+                    force_direct_play=force_direct_play,
+                    timeout_seconds=15.0,
+                )
+                if status == 'started':
+                    return
+                if status == 'cancelled':
+                    clear_property(PLAYBACK_META_PROP)
+                    if not handle_used:
+                        _fail_resolve(handle)
+                    return
+                logger('Sources', f'Local download playback failed ({status}), falling back to Orac scrape')
+
         splash = SourcesPlayback('sources_playback.xml', meta=meta)
         splash.show()
         xbmc.sleep(100)

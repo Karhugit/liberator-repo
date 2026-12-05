@@ -345,6 +345,9 @@ def build_episode_item(meta, show_meta=None, include_show_prefix=False):
     is_unaired = _is_unaired_episode(meta)
     fmt_id = single_ep_display_format(external()) if include_show_prefix else episode_display_format()
     label = format_episode_title(fmt_id, show_title, season_num, episode_num, ep_title, is_unaired=is_unaired)
+    has_local_dl = bool(meta.get('has_local_download'))
+    if has_local_dl:
+        label = f'{label} [COLOR springgreen][DL][/COLOR]'
 
     watched = bool(meta.get('watched'))
     show_poster = meta.get('show_poster_path') or show_meta.get('show_poster') or EMPTY_POSTER
@@ -381,6 +384,7 @@ def build_episode_item(meta, show_meta=None, include_show_prefix=False):
     })
     li.setProperty('IsPlayable', 'true')
     li.setProperty('unaired', 'true' if is_unaired else 'false')
+    li.setProperty('has_local_download', 'true' if has_local_dl else 'false')
 
     info_tag = li.getVideoInfoTag()
     _apply_common_tag(info_tag, meta, 'episode', title=label)

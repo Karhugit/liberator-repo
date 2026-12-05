@@ -1,3 +1,7 @@
+[COLOR dodgerblue][B]Version 0.1.6[/B][/COLOR]
+- Added instant zero-scrape playback for locally downloaded/auto-prefetched Next Episodes via Orac lookup (with automatic fallback to normal scraping on failure and bypass via Select Source)
+- Added green [DL] indicator to downloaded episodes in episode lists and home-screen widgets (plus has_local_download ListItem property)
+
 [COLOR dodgerblue][B]Version 0.1.5[/B][/COLOR]
 - Fixed Anime episodes view crashing with TypeError: 'int' object is not iterable (now renders episode_list with Western [SxxExx] badges, AniList playback metadata fallback, and non-numeric TMDb ID scrobble guard)
 - Fixed Lists Manager TV show lists (such as Trakt Trending Shows) returning empty by defaulting missing item_type to all and forwarding list_id and source across list views and library toggles

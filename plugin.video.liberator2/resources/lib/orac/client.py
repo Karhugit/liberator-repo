@@ -124,6 +124,21 @@ class OracClient:
     def get_fast_start_episode(self, params=None):
         return self.get('fast_start_episode', params=params)
 
+    def lookup_local_episode(self, tmdb_id, season, episode):
+        url = f'{self.base_url}/api/local/prefetch_lookup'
+        try:
+            resp = self.session.request(
+                'GET',
+                url,
+                params={'tmdb_id': tmdb_id, 'season': season, 'episode': episode},
+                timeout=5,
+            )
+            if resp.ok:
+                return resp.json()
+        except Exception as exc:
+            logger('OracClient', f'Local prefetch lookup failed: {exc}')
+        return None
+
     def mark_undesirable(self, params=None):
         return self.put('mark_undesirable', params=params)
 
