@@ -9,9 +9,13 @@ from core.kodi import (
     dialog_input,
     dialog_multiselect,
     dialog_ok,
+    dialog_select,
     get_icon,
+    logger,
+    notification,
 )
 from core.settings import DEFAULT_QUALITY_COLORS, source_highlight_settings
+from orac.client import OracClientError, get_orac_client
 from windows.base import BaseDialog
 
 FLAG_MEDIA_DIR = os.path.join(
@@ -292,6 +296,16 @@ def _extract_filter_tags(badges, extra_tags, quality_key):
     for extra_tag in extra_tags:
         tags.add(extra_tag.lower())
     return sorted(tags)
+
+
+def extract_undesirable_keyword(stream_name):
+    """Extracts a clean release group or keyword token from a release filename."""
+    raw = str(stream_name or '').strip()
+    if not raw:
+        return ''
+    base = re.sub(r'\.(mkv|mp4|avi|m4v|mov|ts|webm)$', '', raw, flags=re.IGNORECASE)
+    part = base.rsplit('-', 1)[-1] if '-' in base else base
+    return part.strip().strip('()[]{}').strip().lower()
 
 
 class SourcesResults(BaseDialog):
@@ -633,6 +647,118 @@ class SourcesResults(BaseDialog):
             if chosen:
                 self.selected = ('play', json.loads(chosen.getProperty('source')))
             self.close()
+        elif action in self.context_actions:
+            self._handle_context_menu()
+        elif action == self.info_action:
+            self._show_source_info()
+
+    def _handle_context_menu(self):
+        chosen = self.get_listitem(self.window_id)
+        if not chosen:
+            return
+        try:
+            source = json.loads(chosen.getProperty('source'))
+        except (ValueError, TypeError):
+            return
+
+        is_local = chosen.getProperty('source_type') == 'LOCAL'
+        options = []
+        actions = []
+        if not is_local:
+            options.append('Mark as Undesirable')
+            actions.append('mark_undesirable')
+        options.append('Source Info')
+        actions.append('source_info')
+
+        idx = dialog_select('Source Options', options)
+        if idx < 0:
+            return
+        picked = actions[idx]
+        if picked == 'mark_undesirable':
+            self._mark_selected_undesirable(source)
+        elif picked == 'source_info':
+            self._show_source_info(chosen=chosen, source=source)
+
+    def _mark_selected_undesirable(self, source):
+        raw_name = str(source.get('name') or source.get('display_name') or '').strip()
+        default_kw = extract_undesirable_keyword(raw_name)
+        keyword = dialog_input('Mark as Undesirable (Keyword / Release Group)', default=default_kw).strip().lower()
+        if not keyword:
+            return
+
+        try:
+            resp = get_orac_client().mark_undesirable({'stream_name': raw_name, 'keyword': keyword}) or {}
+            notification(resp.get('message') or f"Marked '{keyword}' as undesirable.")
+        except OracClientError as exc:
+            logger('Sources', f'mark_undesirable failed: {exc}')
+            notification(f'Failed to mark undesirable: {exc}')
+            return
+
+        remaining = []
+        for li in self.item_list:
+            try:
+                src_dict = json.loads(li.getProperty('source') or '{}')
+            except (ValueError, TypeError):
+                src_dict = {}
+            haystack = ' '.join((
+                str(src_dict.get('name') or ''),
+                str(src_dict.get('display_name') or ''),
+                str(li.getProperty('name') or ''),
+            )).lower()
+            if keyword in haystack:
+                continue
+            remaining.append(li)
+
+        if not remaining:
+            self.item_list = []
+            self.selected = (None, None)
+            self.close()
+            return
+
+        pos = self.get_position(self.window_id)
+        for new_idx, li in enumerate(remaining, 1):
+            li.setProperty('count', f'{new_idx:02d}.')
+
+        self.item_list = remaining
+        self.filter_applied = False
+        self.active_filter_label = ''
+        self.setProperty('filter_applied', 'false')
+        self.setProperty('filter_info', '')
+        self.reset_control(self.window_id)
+        self.add_items(self.window_id, self.item_list)
+        self._refresh_filter_list()
+        self.setProperty('total_results', str(len(self.item_list)))
+        self.setProperty('quality_summary', self._compute_quality_summary(self.item_list))
+        try:
+            self.select_item(self.window_id, min(max(0, pos), len(self.item_list) - 1))
+        except Exception:
+            pass
+        self.set_focus_id(self.window_id)
+
+    def _show_source_info(self, chosen=None, source=None):
+        chosen = chosen or self.get_listitem(self.window_id)
+        if not chosen:
+            return
+        if source is None:
+            try:
+                source = json.loads(chosen.getProperty('source') or '{}')
+            except (ValueError, TypeError):
+                source = {}
+        name = source.get('name') or source.get('display_name') or chosen.getProperty('name')
+        provider = chosen.getProperty('provider')
+        quality = chosen.getProperty('quality')
+        size_label = chosen.getProperty('size_label')
+        status = chosen.getProperty('source_type')
+        extra = chosen.getProperty('extraInfo')
+        info_hash = chosen.getProperty('hash')
+        details = (
+            f'[B]Release:[/B] {name}\n'
+            f'[B]Provider:[/B] {provider}   |   [B]Status:[/B] {status}\n'
+            f'[B]Quality:[/B] {quality}   |   [B]Size:[/B] {size_label}\n'
+            f'[B]Details:[/B] {extra}\n'
+            f'[B]Hash:[/B] {info_hash}'
+        )
+        dialog_ok('Source Info', details)
 
 
 class SourcesPlayback(BaseDialog):

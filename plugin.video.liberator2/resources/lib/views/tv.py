@@ -41,9 +41,13 @@ def seasons(handle, params):
         end_directory(handle, cache_to_disc=False)
         return
 
+    local_only = params.get('local_only') == 'true'
     try:
         client = get_orac_client()
-        show_data = client.get_show_details({'tmdb_id': tmdb_id, 'user': trakt_user()})
+        req = {'tmdb_id': tmdb_id, 'user': trakt_user()}
+        if local_only:
+            req['local_only'] = 'true'
+        show_data = client.get_show_details(req)
     except OracClientError as exc:
         logger('TV', f'Error fetching show {tmdb_id}: {exc}')
         notification(str(exc))
@@ -60,13 +64,13 @@ def seasons(handle, params):
     season_list.sort(key=lambda s: (s.get('season', 1) == 0, s.get('season', 1)))
 
     all_eps_mode = default_all_episodes()
-    if all_eps_mode == 2 or (all_eps_mode == 1 and len(season_list) == 1):
+    if (local_only and len(season_list) == 1) or all_eps_mode == 2 or (all_eps_mode == 1 and len(season_list) == 1):
         _render_episodes_from_show(handle, show_data, tmdb_id, season_filter=None)
         return
 
     is_ext = external()
     show_meta = _show_meta_dict(show_data, tmdb_id)
-    kodi_items = [build_season_item(s, show_meta) for s in season_list]
+    kodi_items = [build_season_item(s, show_meta, local_only=local_only) for s in season_list]
     add_items(handle, kodi_items)
     set_content(handle, 'seasons')
     set_category(handle, show_data.get('title', 'Seasons'))
@@ -80,9 +84,13 @@ def episodes(handle, params):
         end_directory(handle, cache_to_disc=False)
         return
 
+    local_only = params.get('local_only') == 'true'
     try:
         client = get_orac_client()
-        show_data = client.get_show_details({'tmdb_id': tmdb_id, 'user': trakt_user()})
+        req = {'tmdb_id': tmdb_id, 'user': trakt_user()}
+        if local_only:
+            req['local_only'] = 'true'
+        show_data = client.get_show_details(req)
     except OracClientError as exc:
         logger('TV', f'Error fetching episodes for {tmdb_id}: {exc}')
         notification(str(exc))

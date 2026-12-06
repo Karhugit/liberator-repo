@@ -6,8 +6,6 @@ from core.kodi import (
     build_url,
     container_refresh,
     dialog_confirm,
-    dialog_input,
-    dialog_select,
     end_directory,
     external,
     logger,
@@ -39,10 +37,21 @@ def internal(handle, params):
         idx_id = idx.get('id', 'Unnamed Index')
         p_dict = idx.get('parameters', {})
         is_random = p_dict.get('sort_by') == 'random' or p_dict.get('sort_by_tv') == 'random'
-        cm = [(
-            '[B]Delete Index[/B]',
-            RUN_PLUGIN % build_url({'mode': 'indexer.internal_delete', 'index_id': idx_id, 'item_type': item_type}),
-        )]
+        cm = [
+            (
+                '[B]Edit Index[/B]',
+                RUN_PLUGIN % build_url({
+                    'mode': 'indexer.internal_edit',
+                    'index_id': idx_id,
+                    'item_type': item_type,
+                    'parameters': json.dumps(p_dict),
+                }),
+            ),
+            (
+                '[B]Delete Index[/B]',
+                RUN_PLUGIN % build_url({'mode': 'indexer.internal_delete', 'index_id': idx_id, 'item_type': item_type}),
+            ),
+        ]
         add_dir(
             handle,
             {
@@ -64,40 +73,21 @@ def internal(handle, params):
 
 
 def internal_create(handle, params):
-    item_type = params.get('item_type', 'movie')
-    name = dialog_input('Index Name').strip()
-    if not name:
-        return
-    try:
-        client = get_orac_client()
-        genres_resp = client.get_genres({'media_type': 'tv' if item_type == 'tvshow' else 'movie'}) or {}
-        genres = genres_resp if isinstance(genres_resp, list) else genres_resp.get('genres', [])
-        genre_names = [g.get('name', g) if isinstance(g, dict) else str(g) for g in genres]
-        selected_genre = ''
-        if genre_names:
-            g_idx = dialog_select('Optional Genre Filter (Cancel for All)', genre_names)
-            if g_idx >= 0:
-                selected_genre = genre_names[g_idx]
+    from windows.internal_indexer import open_internal_indexer_dialog
+    open_internal_indexer_dialog({
+        'item_type': params.get('item_type', 'movie'),
+        'is_edit': 'false',
+    })
 
-        sort_options = ['popularity', 'rating', 'release_date', 'random']
-        s_idx = dialog_select('Sort By', sort_options)
-        sort_by = sort_options[s_idx] if s_idx >= 0 else 'popularity'
 
-        payload = {
-            'id': name,
-            'item_type': item_type,
-            'parameters': {
-                'sort_by_tv' if item_type == 'tvshow' else 'sort_by': sort_by,
-            },
-        }
-        if selected_genre:
-            payload['parameters']['genres'] = [selected_genre]
-
-        client.add_internal_index(payload)
-        notification(f'Created index: {name}')
-        container_refresh()
-    except OracClientError as exc:
-        notification(f'Failed to create index: {exc}')
+def internal_edit(handle, params):
+    from windows.internal_indexer import open_internal_indexer_dialog
+    open_internal_indexer_dialog({
+        'item_type': params.get('item_type', 'movie'),
+        'is_edit': 'true',
+        'index_id': params.get('index_id', ''),
+        'parameters': params.get('parameters', '{}'),
+    })
 
 
 def internal_delete(handle, params):

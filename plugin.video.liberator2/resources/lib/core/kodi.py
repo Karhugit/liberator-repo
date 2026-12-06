@@ -155,15 +155,22 @@ def dialog_ok(heading, message):
     xbmcgui.Dialog().ok(heading, message)
 
 
-def dialog_confirm(heading, message):
-    return xbmcgui.Dialog().yesno(heading, message)
+def dialog_confirm(heading, message, nolabel='', yeslabel=''):
+    kwargs = {}
+    if nolabel:
+        kwargs['nolabel'] = nolabel
+    if yeslabel:
+        kwargs['yeslabel'] = yeslabel
+    return xbmcgui.Dialog().yesno(heading, message, **kwargs)
 
 
 def dialog_select(heading, options):
     return xbmcgui.Dialog().select(heading, options)
 
 
-def dialog_multiselect(heading, options):
+def dialog_multiselect(heading, options, preselect=None):
+    if preselect is not None:
+        return xbmcgui.Dialog().multiselect(heading, options, preselect=preselect)
     return xbmcgui.Dialog().multiselect(heading, options)
 
 

@@ -403,6 +403,9 @@ def play(handle, params):
     try:
         client = get_orac_client()
         meta = _build_meta(client, media_type, tmdb_id, params)
+        if params.get('resume') == 'false':
+            meta['resume_point'] = 0
+            meta['start_from_beginning'] = True
 
         if media_type == 'episode' and _is_future_date(meta.get('air_date')):
             notification('Please wait for release date!')

@@ -36,11 +36,17 @@ class LiberatorPlayer(xbmc.Player):
         self.marked_watched = False
         logger('PlayerService', f'Playback started: {self.meta.get("title")}')
 
-        resume = float(self.meta.get('resume_point') or 0)
-        if 0 < resume < 95 and self.total_time > 0:
-            seek_sec = (resume / 100.0) * self.total_time
-            if seek_sec > 10:
-                self.seekTime(seek_sec)
+        if not self.meta.get('start_from_beginning'):
+            resume = float(self.meta.get('resume_point') or 0)
+            if 0 < resume < 95 and self.total_time > 0:
+                seek_sec = (resume / 100.0) * self.total_time
+                if seek_sec > 10:
+                    try:
+                        current_pos = float(self.getTime() or 0.0)
+                    except Exception:
+                        current_pos = 0.0
+                    if abs(current_pos - seek_sec) > 5.0:
+                        self.seekTime(seek_sec)
 
     def poll_progress(self):
         if not self.meta or not self.isPlayingVideo():

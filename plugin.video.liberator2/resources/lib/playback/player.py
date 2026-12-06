@@ -43,6 +43,8 @@ def _build_playback_listitem(stream_url, meta):
         info_tag.setTvShowTitle(title)
         info_tag.setSeason(int(meta.get('season', 1)))
         info_tag.setEpisode(int(meta.get('episode', 1)))
+    if meta.get('start_from_beginning'):
+        info_tag.setResumePoint(0.0, 0.0)
     return li
 
 

@@ -1,3 +1,9 @@
+[COLOR dodgerblue][B]Version 0.1.7[/B][/COLOR]
+- Ported the full filter-based Internal Index Builder dialog (genres, years, rating, runtime, sort, order, language, country, streaming providers, and live preview) plus Edit Index support for Movie, TV Show, and Episode indexes
+- Added Mark as Undesirable (with editable extracted keyword and live list pruning) and Source Info actions to the Sources list context menu
+- Fixed playback ignoring Kodi's "Start from beginning" vs "Resume" prompt by respecting Kodi's resume flag (sys.argv[3])
+- Filtered Lists Manager -> Orac Local -> Local TV Shows to display only downloaded seasons and episodes (opening directly to episodes when only one season has downloads)
+
 [COLOR dodgerblue][B]Version 0.1.6[/B][/COLOR]
 - Added instant zero-scrape playback for locally downloaded/auto-prefetched Next Episodes via Orac lookup (with automatic fallback to normal scraping on failure and bypass via Select Source)
 - Added green [DL] indicator to downloaded episodes in episode lists and home-screen widgets (plus has_local_download ListItem property)

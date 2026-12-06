@@ -204,6 +204,12 @@ def build_list(handle, params):
 
     kodi_items = []
     counts = {'movies': 0, 'tvshows': 0, 'episodes': 0}
+    is_local_list = (
+        source == 'local'
+        or slug == 'orac-local-shows'
+        or list_id == 'local:shows:orac_local'
+        or _norm_user(user) == 'orac_local'
+    )
 
     for raw in items_data:
         mtype = (raw.get('media_type') or raw.get('type') or item_type or '').lower()
@@ -213,7 +219,7 @@ def build_list(handle, params):
             if built:
                 counts['movies'] += 1
         elif mtype in ('show', 'tvshow', 'tv'):
-            built = build_tvshow_item(raw, is_external=is_external, hide_watched=hide_watched)
+            built = build_tvshow_item(raw, is_external=is_external, hide_watched=hide_watched, local_only=is_local_list)
             if built:
                 counts['tvshows'] += 1
         elif mtype == 'episode':

@@ -82,6 +82,7 @@ ROUTES = {
     # Indexers & Discover
     'indexer.internal': ('views.indexer', 'internal'),
     'indexer.internal_create': ('views.indexer', 'internal_create'),
+    'indexer.internal_edit': ('views.indexer', 'internal_edit'),
     'indexer.internal_delete': ('views.indexer', 'internal_delete'),
     'indexer.internal_view': ('views.indexer', 'internal_view'),
     'indexer.external': ('views.indexer', 'external_list'),
@@ -115,6 +116,12 @@ def dispatch(argv):
     handle = int(argv[1])
     raw_qs = argv[2][1:] if len(argv) > 2 and argv[2].startswith('?') else (argv[2] if len(argv) > 2 else '')
     params = dict(parse_qsl(raw_qs, keep_blank_values=True))
+    if len(argv) > 3 and argv[3] and 'resume' not in params:
+        resume_arg = str(argv[3]).strip().lower()
+        if resume_arg == 'resume:true':
+            params['resume'] = 'true'
+        elif resume_arg == 'resume:false':
+            params['resume'] = 'false'
     mode = params.get('mode', 'navigator.main')
     logger('Router', f'mode={mode} params={params}')
 

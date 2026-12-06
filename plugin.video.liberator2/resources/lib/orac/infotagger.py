@@ -177,7 +177,7 @@ def build_movie_item(meta, is_external=False, hide_watched=False):
     return primary_url, li, is_folder
 
 
-def build_tvshow_item(meta, is_external=False, hide_watched=False):
+def build_tvshow_item(meta, is_external=False, hide_watched=False, local_only=False):
     tmdb_id = meta.get('tmdb_id') or meta.get('id')
     title = meta.get('title') or ''
     total_episodes = _safe_int(meta.get('total_episodes') or meta.get('aired_episodes'))
@@ -197,13 +197,15 @@ def build_tvshow_item(meta, is_external=False, hide_watched=False):
         'tmdb_id': tmdb_id,
         'title': title,
     }
+    if local_only:
+        browse_params['local_only'] = 'true'
     extras_params = {
         'mode': 'windows.extras',
         'media_type': 'tvshow',
         'tmdb_id': tmdb_id,
     }
 
-    open_extras = media_open_action('tvshow') == 1
+    open_extras = False if local_only else (media_open_action('tvshow') == 1)
     primary_url = build_url(extras_params if open_extras else browse_params)
     is_folder = not open_extras
 
@@ -260,7 +262,7 @@ def build_tvshow_item(meta, is_external=False, hide_watched=False):
     return primary_url, li, is_folder
 
 
-def build_season_item(meta, show_meta):
+def build_season_item(meta, show_meta, local_only=False):
     tmdb_id = show_meta.get('show_tmdb_id') or meta.get('tmdb_id')
     show_title = show_meta.get('show_title', '')
     season_num = _safe_int(meta.get('season'), 1)
@@ -279,12 +281,15 @@ def build_season_item(meta, show_meta):
     unwatched = max(0, total_eps - watched_eps)
     is_watched = total_eps > 0 and unwatched == 0
 
-    url = build_url({
+    ep_url_params = {
         'mode': 'tv.episodes',
         'tmdb_id': tmdb_id,
         'season': season_num,
         'title': show_title,
-    })
+    }
+    if local_only:
+        ep_url_params['local_only'] = 'true'
+    url = build_url(ep_url_params)
 
     li = make_listitem(title)
     li.setArt({
