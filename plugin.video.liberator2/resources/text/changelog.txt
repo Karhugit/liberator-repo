@@ -1,3 +1,7 @@
+[COLOR dodgerblue][B]Version 0.1.8[/B][/COLOR]
+- Added Next Episodes list option to the Episodes Internal Index Builder (forwarding include_unaired and include_watchlists settings and disabling disc cache for episode indexes)
+- Hidden Simkl Lists category in Lists Manager when Simkl is not authorised on Orac Server
+
 [COLOR dodgerblue][B]Version 0.1.7[/B][/COLOR]
 - Ported the full filter-based Internal Index Builder dialog (genres, years, rating, runtime, sort, order, language, country, streaming providers, and live preview) plus Edit Index support for Movie, TV Show, and Episode indexes
 - Added Mark as Undesirable (with editable extracted keyword and live list pruning) and Source Info actions to the Sources list context menu

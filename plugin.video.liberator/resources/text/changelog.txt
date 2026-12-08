@@ -1,3 +1,7 @@
+[COLOR dodgerblue][B]Version 2.2.43[/B][/COLOR]
+- Hidden Simkl Lists category in Lists Manager when Simkl is not authorised on Orac Server
+- Forwarded list_id, source, and item_type across Lists Manager toggles and add_to_list actions
+
 [COLOR dodgerblue][B]Version 2.2.42[/B][/COLOR]
 - Added Include Next Episode When Unaired support (passes include_unaired to Orac Server and highlights unaired episodes in red italics)
 - Fixed missing show title in Next Episodes display format (Title: SxxExx - Episode)

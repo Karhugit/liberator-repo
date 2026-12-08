@@ -355,6 +355,8 @@ FILTER_LIST_ID = 2100
 SAVE_BUTTON_ID = 10
 EXIT_BUTTON_ID = 11
 YEAR_KEYS = {'min_year', 'max_year', 'min_first_aired_year', 'max_first_aired_year'}
+NEXT_EPISODES_LIST_ID = 'orac|next_episodes'
+NEXT_EPISODES_LIST_NAME = 'Next Episodes'
 
 _MEDIA_LABELS = {
     'movie': 'MOVIES',
@@ -428,8 +430,16 @@ class InternalIndexerDialog(BaseDialog):
                 str(raw_value),
             )
         if ftype == 'list':
-            # Format 'user|slug,user2|slug2' cleanly as display fallback
-            return ', '.join(part.split('|')[-1] for part in str(raw_value).split(',') if part)
+            parts = []
+            for part in str(raw_value).split(','):
+                token = part.strip()
+                if not token:
+                    continue
+                if token.lower() == NEXT_EPISODES_LIST_ID:
+                    parts.append(NEXT_EPISODES_LIST_NAME)
+                else:
+                    parts.append(token.split('|')[-1])
+            return ', '.join(parts)
         return str(raw_value)
 
     def _init_attributes(self, parameters):
@@ -611,13 +621,16 @@ class InternalIndexerDialog(BaseDialog):
         except OracClientError as exc:
             dialog_ok('Internal Index', f'Failed to fetch lists: {exc}')
             return
-        if not all_lists:
-            dialog_ok('Internal Index', 'No lists found.')
-            return
-        dialog_list = [
+        dialog_list = []
+        if self.media_type == 'episode':
+            dialog_list.append({'name': NEXT_EPISODES_LIST_NAME, 'id': NEXT_EPISODES_LIST_ID})
+        dialog_list.extend(
             {'name': item.get('name') or item.get('slug') or 'Unnamed', 'id': f"{item.get('user')}|{item.get('slug')}"}
             for item in all_lists
-        ]
+        )
+        if not dialog_list:
+            dialog_ok('Internal Index', 'No lists found.')
+            return
         current_ids = self._values[key].split(',') if self._values[key] else []
         preselect = [i for i, item in enumerate(dialog_list) if item['id'] in current_ids]
         indices = dialog_multiselect(chosen['label'], [item['name'] for item in dialog_list], preselect=preselect)

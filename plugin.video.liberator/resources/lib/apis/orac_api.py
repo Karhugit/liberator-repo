@@ -457,4 +457,7 @@ def orac_add_to_list(params):
         'slug': params.get('slug'),
         'tmdb_id': params.get('tmdb_id')
     }
+    for extra_key in ('list_id', 'item_type', 'source'):
+        if params.get(extra_key):
+            ipc_params[extra_key] = params.get(extra_key)
     return _get_data_via_ipc('add_to_list', params=ipc_params)

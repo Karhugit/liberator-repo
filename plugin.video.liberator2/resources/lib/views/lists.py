@@ -286,6 +286,16 @@ def _filter_lists_by_section(lists_data, section):
 
 
 def manager_categories(handle, params):
+    has_simkl = False
+    try:
+        lists_data = get_orac_client().get_lists({'name': 'my_lists', 'item_type': 'all', 'exclude_empty': 'false'}) or []
+        has_simkl = any(
+            _norm_user(item.get('user')) == 'simkl' or (item.get('source') or '').lower() == 'simkl'
+            for item in lists_data
+        )
+    except OracClientError:
+        has_simkl = False
+
     kodi_items = [make_dir_item(
         {'mode': 'lists.manager_window', 'section': 'all', 'category_name': 'All Lists'},
         '[COLOR dodgerblue][B]Lists Manager (Interactive Dialog)[/B][/COLOR]',
@@ -297,9 +307,10 @@ def manager_categories(handle, params):
         ('Orac Local', 'orac_local'),
         ('Trakt Lists', 'trakt'),
         ('TMDB Lists', 'tmdb'),
-        ('Simkl Lists', 'simkl'),
-        ('PunchPlay Lists', 'punchplay'),
     ]
+    if has_simkl:
+        categories.append(('Simkl Lists', 'simkl'))
+    categories.append(('PunchPlay Lists', 'punchplay'))
     for label, section in categories:
         cm = [(
             '[B]Open in Lists Manager Dialog[/B]',

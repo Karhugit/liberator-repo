@@ -55,6 +55,19 @@ def orac_lists_manager_categories(params, addon_handle):
         dialog_info.setPlot('Open interactive window to manage and toggle lists in library')
         add_item(addon_handle, dialog_url, dialog_item, False)
 
+        has_simkl = False
+        try:
+            lists_data = _get_data_via_ipc('get_lists', params={'name': 'my_lists', 'item_type': 'all', 'exclude_empty': 'false'}) or []
+            has_simkl = any(
+                isinstance(item, dict) and (
+                    (item.get('user') or '').lower() == 'simkl'
+                    or (item.get('source') or '').lower() == 'simkl'
+                )
+                for item in lists_data
+            )
+        except Exception:
+            has_simkl = False
+
         # Create category folders
         categories = [
             {
@@ -77,17 +90,18 @@ def orac_lists_manager_categories(params, addon_handle):
                 'section': 'tmdb',
                 'description': 'TMDB generic lists'
             },
-            {
+        ]
+        if has_simkl:
+            categories.append({
                 'name': 'Simkl Lists',
                 'section': 'simkl',
                 'description': 'Simkl generic lists'
-            },
-            {
-                'name': 'PunchPlay Lists',
-                'section': 'punchplay',
-                'description': 'PunchPlay generic lists'
-            }
-        ]
+            })
+        categories.append({
+            'name': 'PunchPlay Lists',
+            'section': 'punchplay',
+            'description': 'PunchPlay generic lists'
+        })
         
         for category in categories:
             url_params = {
@@ -197,6 +211,7 @@ def orac_lists_manager_filtered(params, addon_handle):
                     cm = []
                     cm_append = cm.append
 
+                    list_id = item.get('list_id', '')
                     list_name = item.get('name')
                     user = item.get('user')
                     owner = item.get('owner', user)
@@ -214,6 +229,8 @@ def orac_lists_manager_filtered(params, addon_handle):
                         'mode': 'orac.list.build_orac_list',
                         'user': owner or user,
                         'slug': slug,
+                        'list_id': list_id,
+                        'source': source,
                         'list_type': list_type,
                         'list_name': list_name,
                         'item_type': item_type,
@@ -230,7 +247,9 @@ def orac_lists_manager_filtered(params, addon_handle):
                         'url': url,
                         'update': update,
                         'user': user,
-                        'slug': slug
+                        'slug': slug,
+                        'list_id': list_id,
+                        'source': source
                     }
                     if add_to_library:
                         cm_append(('[B]Remove from Library[/B]', f'RunPlugin({build_url(add_to_lib_params)})'))
@@ -333,6 +352,8 @@ def orac_lists_manager_window(params):
                 'mode': 'orac.list.build_orac_list',
                 'user': selected_list.get('user'),
                 'slug': selected_list.get('slug'),
+                'list_id': selected_list.get('list_id', ''),
+                'source': selected_list.get('source', ''),
                 'list_type': list_type,
                 'list_name': selected_list.get('name'),
                 'item_type': item_type,
@@ -411,6 +432,8 @@ def get_orac_lists(params, addon_handle): # Added addon_handle parameter
                         cm = []
                         cm_append = cm.append
 
+                        list_id = item.get('list_id', '')
+                        source_val = item.get('source', '')
                         list_name = item.get('name')
                         user = item.get('user')
                         owner = item.get('owner', user)
@@ -432,6 +455,8 @@ def get_orac_lists(params, addon_handle): # Added addon_handle parameter
                             'mode': mode_for_list_contents,
                             'user': owner,
                             'slug': slug,
+                            'list_id': list_id,
+                            'source': source_val,
                             'list_type': list_type,
                             'list_name': list_name,
                             'item_type': item_type,
@@ -453,7 +478,9 @@ def get_orac_lists(params, addon_handle): # Added addon_handle parameter
                             'url': url,
                             'update': update,
                             'user': owner,
-                            'slug': slug
+                            'slug': slug,
+                            'list_id': list_id,
+                            'source': source_val
                         }
                         if add_to_library:
                             cm_append(('[B]Remove from Library[/B]', f'RunPlugin({build_url(add_to_lib_params)})'))
@@ -547,12 +574,13 @@ def build_orac_list(params, addon_handle):
         use_result = 'result' in params
         page_no, paginate_start = int(params.get('new_page', '1')), int(params.get('paginate_start', '0'))
         if page_no == 1 and not is_external: set_property('liberator.exit_params', folder_path())
+        list_id, source = params.get('list_id'), params.get('source')
         if use_result: result = params.get('result', [])
         else:
             user, slug, list_type = params.get('user'), params.get('slug'), params.get('list_type')
             item_type = params.get('item_type', 'null')
 # Get a list of the contents of the list
-            result = get_orac_list_contents(list_type, user, slug, item_type)
+            result = get_orac_list_contents(list_type, user, slug, item_type, list_id=list_id, source=source)
         # If we know the item type, only need to process those
         if item_type == 'movie':
             movie_list = {
@@ -625,6 +653,10 @@ def build_orac_list(params, addon_handle):
             new_page = str(page_no + 1)
             new_params = {'mode': 'orac.list.build_orac_list', 'list_type': list_type, 'list_name': list_name, 'item_type': item_type,
                             'user': user, 'slug': slug, 'paginate_start': paginate_start, 'new_page': new_page}
+            if list_id:
+                new_params['list_id'] = list_id
+            if source:
+                new_params['source'] = source
             add_dir(new_params, 'Next Page (%s) >>' % new_page, handle, 'nextpage', nextpage_landscape)
     except: pass
     set_content(handle, content)
@@ -693,9 +725,13 @@ def orac_fetch_list_items(list_type="watchlist", item_type="movie", user=None):
         logger("Orac", f"Error fetching list '{list_type}': {e}")
 
 
-def get_orac_list_contents(list_type, user, slug, item_type):
+def get_orac_list_contents(list_type, user, slug, item_type, list_id=None, source=None):
     logger('orac','get_orac_list_contents')
     params = {'name': slug, 'item_type': item_type, 'user': user}
+    if list_id:
+        params['list_id'] = list_id
+    if source:
+        params['source'] = source
     list_items = []
     if item_type == 'movie':
         list_items = _get_data_via_ipc('get_movie_list_overview',params=params)
@@ -721,15 +757,15 @@ def orac_lists_manager_choice(params):
         my_lists = _get_data_via_ipc('get_lists',params=ipc_params)
         if not my_lists: return None
         logger('orac',f'my_lists {my_lists}')
-        my_lists = [{'name': item['name'], 'display': '[B](%s)[/B] [I]%s[/I]' % (item['source'], item['name'].upper()), 'user': item['user'], 'slug': item['slug'], 'source': item.get('source', 'trakt')} for item in my_lists]
+        my_lists = [{'list_id': item.get('list_id', ''), 'name': item['name'], 'display': '[B](%s)[/B] [I]%s[/I]' % (item['source'], item['name'].upper()), 'user': item['user'], 'slug': item['slug'], 'source': item.get('source', 'trakt')} for item in my_lists]
         list_items = [{'line1': item['display'], 'icon': icon} for item in my_lists]
         kwargs = {'items': json.dumps(list_items), 'heading': 'Select Orac List'}
-        chosen_list_name = select_dialog([i['name'] for i in my_lists], **kwargs)
-        if chosen_list_name is None: return None
-        chosen_list = next((item for item in my_lists if item['name'] == chosen_list_name), None)
+        chosen_list = select_dialog(my_lists, **kwargs)
         if not chosen_list: return None
 # Add to the chosen list
         ipc_params = {'tmdb_id': params.get('tmdb_id'), 'user': chosen_list['user'], 'slug': chosen_list['slug'], 'list_name': chosen_list['name'], 'item_type': item_type, 'source': chosen_list['source']}
+        if chosen_list.get('list_id'):
+            ipc_params['list_id'] = chosen_list['list_id']
         result = _get_data_via_ipc('add_to_list',params=ipc_params)
 # Display a notification based on result
         if result.get('status') == 'success':
@@ -743,15 +779,15 @@ def orac_lists_manager_choice(params):
         my_lists = _get_data_via_ipc('get_lists',params=ipc_params)
         if not my_lists: return None
         logger('orac',f'my_lists {my_lists}')
-        my_lists = [{'name': item['name'], 'display': '[B](%s)[/B] [I]%s[/I]' % (item['source'], item['name'].upper()), 'user': item['user'], 'slug': item['slug'], 'source': item.get('source', 'trakt')} for item in my_lists]
+        my_lists = [{'list_id': item.get('list_id', ''), 'name': item['name'], 'display': '[B](%s)[/B] [I]%s[/I]' % (item['source'], item['name'].upper()), 'user': item['user'], 'slug': item['slug'], 'source': item.get('source', 'trakt')} for item in my_lists]
         list_items = [{'line1': item['display'], 'icon': icon} for item in my_lists]
         kwargs = {'items': json.dumps(list_items), 'heading': 'Select Orac List'}
-        chosen_list_name = select_dialog([i['name'] for i in my_lists], **kwargs)
-        if chosen_list_name is None: return None
-        chosen_list = next((item for item in my_lists if item['name'] == chosen_list_name), None)
+        chosen_list = select_dialog(my_lists, **kwargs)
         if not chosen_list: return None
 # Remove from the chosen list
         ipc_params = {'tmdb_id': params.get('tmdb_id'), 'user': chosen_list['user'], 'slug': chosen_list['slug'], 'list_name': chosen_list['name'], 'item_type': item_type, 'source': chosen_list['source']}
+        if chosen_list.get('list_id'):
+            ipc_params['list_id'] = chosen_list['list_id']
         result = _get_data_via_ipc('remove_from_list',params=ipc_params)
 # Display a notification based on result
         if result.get('status') == 'success':
@@ -769,6 +805,10 @@ def add_orac_list_to_library(params, addon_handle):
     url = params.get('url')
     update = params.get('update')
     ipc_params = {'name': 'update_library_status', 'list_name': list_name, 'user': params.get('user'), 'slug': params.get('slug'), 'item_type': item_type, 'update': update}
+    if params.get('list_id'):
+        ipc_params['list_id'] = params.get('list_id')
+    if params.get('source'):
+        ipc_params['source'] = params.get('source')
     result = _get_data_via_ipc('update_list_library_status',params=ipc_params)
     if result.get('status') == 'success':
         if update == 'Add':

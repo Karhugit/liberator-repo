@@ -197,7 +197,9 @@ class ListsManager(BaseDialog):
             'url': 'dummy', # Not strictly needed for logic but function might expect it
             'update': update_action,
             'user': item.get('user'),
-            'slug': item.get('slug')
+            'slug': item.get('slug'),
+            'list_id': item.get('list_id', ''),
+            'source': item.get('source', '')
         }
         
         # We call the function directly (imported)

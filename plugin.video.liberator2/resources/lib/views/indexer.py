@@ -14,6 +14,7 @@ from core.kodi import (
     set_content,
     set_view_mode,
 )
+from core.settings import nextep_include_unaired, nextep_include_watchlists
 from orac.client import OracClientError, get_orac_client
 from orac.infotagger import build_episode_item, build_movie_item, build_tvshow_item
 
@@ -37,6 +38,9 @@ def internal(handle, params):
         idx_id = idx.get('id', 'Unnamed Index')
         p_dict = idx.get('parameters', {})
         is_random = p_dict.get('sort_by') == 'random' or p_dict.get('sort_by_tv') == 'random'
+        has_next_ep = 'orac|next_episodes' in [
+            x.strip().lower() for x in str(p_dict.get('with_lists', '')).split(',') if x.strip()
+        ]
         cm = [
             (
                 '[B]Edit Index[/B]',
@@ -59,6 +63,7 @@ def internal(handle, params):
                 'index_id': idx_id,
                 'item_type': item_type,
                 'is_random': 'true' if is_random else 'false',
+                'no_cache': 'true' if (is_random or has_next_ep) else 'false',
             },
             idx_id,
             icon='lists',
@@ -114,7 +119,11 @@ def internal_view(handle, params):
         return
 
     try:
-        resp = get_orac_client().internal_index_contents({'index_id': index_id, 'item_type': item_type}) or {}
+        req = {'index_id': index_id, 'item_type': item_type}
+        if item_type == 'episode':
+            req['include_unaired'] = 'true' if nextep_include_unaired() else 'false'
+            req['include_watchlists'] = 'true' if nextep_include_watchlists() else 'false'
+        resp = get_orac_client().internal_index_contents(req) or {}
     except OracClientError as exc:
         notification(str(exc))
         end_directory(handle, cache_to_disc=False)
@@ -137,7 +146,8 @@ def internal_view(handle, params):
     content = 'tvshows' if item_type == 'tvshow' else ('movies' if item_type == 'movie' else 'episodes')
     set_content(handle, content)
     set_category(handle, index_id)
-    end_directory(handle, cache_to_disc=not (is_ext or is_random))
+    no_cache = params.get('no_cache') == 'true' or is_random or item_type == 'episode'
+    end_directory(handle, cache_to_disc=not (is_ext or no_cache))
     set_view_mode(f'view.{content}', content, is_ext)
 
 
