@@ -38,21 +38,25 @@ class Navigator:
     def _add(self, params, label, icon='folder', is_folder=True, cm_items=None):
         self._items.append(make_dir_item(params, label, icon=icon, is_folder=is_folder, cm_items=cm_items))
 
-    def _finish(self, category='Liberator 2', content='files'):
+    def _finish(self, category='Liberator 2', content='files', cache_to_disc=True):
         add_items(self.handle, self._items)
         set_content(self.handle, content)
         set_category(self.handle, category)
         set_sort_method(self.handle, 'none')
-        end_directory(self.handle)
+        end_directory(self.handle, cache_to_disc=cache_to_disc)
         set_view_mode('main', content)
 
     def main(self):
-        items = get_menu_items('RootList')
+        full_list = self.params.get('full_list') == 'true'
+        items = get_menu_items('RootList', include_defaults=full_list)
         for idx, item in enumerate(items):
             url_params = {'mode': item.get('mode', 'navigator.main')}
             if item.get('params') and isinstance(item['params'], dict):
                 url_params.update(item['params'])
             cm = [
+                ('[B]Add Menu Item[/B]', RUN_PLUGIN % build_url({
+                    'mode': 'menu_editor.add', 'active_list': 'RootList', 'position': str(idx)
+                })),
                 ('[B]Move[/B]', RUN_PLUGIN % build_url({
                     'mode': 'menu_editor.move', 'active_list': 'RootList', 'position': str(idx)
                 })),
@@ -73,7 +77,7 @@ class Navigator:
                 is_folder=bool(item.get('is_folder', True)),
                 cm_items=cm,
             )
-        self._finish('Liberator 2')
+        self._finish('Liberator 2', cache_to_disc=not full_list)
 
     def movies(self):
         self._add(

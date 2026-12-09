@@ -1,3 +1,7 @@
+[COLOR dodgerblue][B]Version 0.1.9[/B][/COLOR]
+- Added Add Menu Item to the Main Menu context menu so users can browse down through the main menu and submenus (such as Movies -> Recommendations) to add folders or actions at any position
+- Updated the Liberator 2 addon icon with a stylized futuristic "2"
+
 [COLOR dodgerblue][B]Version 0.1.8[/B][/COLOR]
 - Added Next Episodes list option to the Episodes Internal Index Builder (forwarding include_unaired and include_watchlists settings and disabling disc cache for episode indexes)
 - Hidden Simkl Lists category in Lists Manager when Simkl is not authorised on Orac Server

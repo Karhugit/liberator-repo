@@ -2,15 +2,22 @@
 import copy
 import json
 import os
+import re
+from urllib.parse import parse_qsl, unquote, urlsplit
 from core.kodi import (
     ADDON_DATA,
+    ADDON_ID,
+    MEDIA_PATH,
     add_dir,
     build_url,
     container_refresh,
     dialog_confirm,
     dialog_input,
     dialog_select,
+    dialog_select_items,
     end_directory,
+    get_directory,
+    hide_busy_dialog,
     load_json_file,
     notification,
     save_json_file,
@@ -18,6 +25,7 @@ from core.kodi import (
     set_content,
     set_sort_method,
     set_view_mode,
+    show_busy_dialog,
 )
 
 MENUS_FILE = os.path.join(ADDON_DATA, 'menus.json')
@@ -45,11 +53,22 @@ def _save_menus(data):
     save_json_file(MENUS_FILE, data)
 
 
-def get_menu_items(list_name='RootList'):
+def get_menu_items(list_name='RootList', include_defaults=False):
     menus = _load_menus()
     items = menus.get(list_name)
     if items and isinstance(items, list):
-        return copy.deepcopy(items)
+        resolved = copy.deepcopy(items)
+        if include_defaults and list_name == 'RootList':
+            seen = {
+                (entry.get('mode', ''), json.dumps(entry.get('params') or {}, sort_keys=True))
+                for entry in resolved
+            }
+            for default_item in DEFAULT_ROOT_MENU:
+                key = (default_item.get('mode', ''), json.dumps(default_item.get('params') or {}, sort_keys=True))
+                if key not in seen:
+                    resolved.append(copy.deepcopy(default_item))
+                    seen.add(key)
+        return resolved
     if list_name == 'RootList':
         return copy.deepcopy(DEFAULT_ROOT_MENU)
     return []
@@ -59,6 +78,188 @@ def _save_menu_items(list_name, items):
     menus = _load_menus()
     menus[list_name] = items
     _save_menus(menus)
+
+
+_EXCLUDED_BROWSE_MODES = {
+    'noop',
+    'playback.play',
+    'playback.trailer',
+    'indexer.internal_create',
+    'shortcuts.folder_create',
+    'navigator.save_view',
+    'navigator.set_ep_title_format',
+}
+_EXCLUDED_BROWSE_PREFIXES = ('menu_editor.', 'watched.', 'tags.add', 'tags.remove')
+_KODI_TAG_RE = re.compile(r'\[/?(?:COLOR[^\]]*|B|I|CR)\]', re.IGNORECASE)
+_COUNT_SUFFIX_RE = re.compile(r'\s*\(x\d+\)\s*$', re.IGNORECASE)
+
+
+def _strip_kodi_tags(text):
+    cleaned = _KODI_TAG_RE.sub('', str(text or ''))
+    return ' '.join(cleaned.split()).strip()
+
+
+def _clean_menu_label(text):
+    stripped = _strip_kodi_tags(text)
+    return _COUNT_SUFFIX_RE.sub('', stripped).strip()
+
+
+def _extract_icon_name(thumbnail):
+    if not thumbnail:
+        return 'folder'
+    val = unquote(str(thumbnail)).strip()
+    if val.startswith('image://'):
+        val = val[len('image://'):]
+    val = val.rstrip('/')
+    if val.startswith(('http://', 'https://')):
+        return val
+    basename = os.path.basename(val.replace('\\', '/'))
+    stem = os.path.splitext(basename)[0]
+    if stem and os.path.exists(os.path.join(MEDIA_PATH, f'{stem}.png')):
+        return stem
+    return 'folder'
+
+
+def _parse_plugin_url(file_path):
+    parsed = dict(parse_qsl(urlsplit(str(file_path or '')).query, keep_blank_values=True))
+    parsed.pop('full_list', None)
+    mode = parsed.pop('mode', '')
+    return mode, parsed
+
+
+def _filter_browsable_items(raw_items):
+    filtered = []
+    for item in raw_items or []:
+        mode, extra_params = _parse_plugin_url(item.get('file', ''))
+        if not mode:
+            continue
+        if mode in _EXCLUDED_BROWSE_MODES or mode.startswith(_EXCLUDED_BROWSE_PREFIXES):
+            continue
+        if 'page' in extra_params:
+            continue
+        entry = dict(item)
+        entry['clean_label'] = _clean_menu_label(item.get('label', ''))
+        filtered.append(entry)
+    return filtered
+
+
+def _browse_menu_path(list_name='RootList'):
+    stack = [{
+        'label': 'Main Menu',
+        'file': f'plugin://{ADDON_ID}/?mode=navigator.main&full_list=true',
+        'thumbnail': '',
+        'is_folder': True,
+        'is_root': True,
+    }]
+    while stack:
+        current = stack[-1]
+        show_busy_dialog()
+        try:
+            children = _filter_browsable_items(get_directory(current['file'], include_files=True))
+        finally:
+            hide_busy_dialog()
+
+        rows = []
+        actions = []
+        if not current.get('is_root'):
+            rows.append({
+                'label': f"[COLOR lime][B]+ Add \"{current['label']}\" to Main Menu[/B][/COLOR]",
+                'label2': 'Add this menu item to Main Menu',
+                'icon': current.get('thumbnail') or 'new',
+            })
+            actions.append(('select', current))
+            rows.append({
+                'label': '[B]<< Back[/B]',
+                'label2': f"Return to {stack[-2]['label']}",
+                'icon': 'folder',
+            })
+            actions.append(('back', None))
+
+        for child in children:
+            display = child.get('clean_label') or child.get('label') or 'Item'
+            if child.get('is_folder'):
+                rows.append({
+                    'label': f'{display}  >>',
+                    'label2': 'Open submenu',
+                    'icon': child.get('thumbnail') or 'folder',
+                })
+                actions.append(('enter', child))
+            else:
+                rows.append({
+                    'label': display,
+                    'label2': 'Add this action to Main Menu',
+                    'icon': child.get('thumbnail') or 'folder',
+                })
+                actions.append(('select', child))
+
+        if not rows:
+            notification('No browsable items here')
+            if len(stack) > 1:
+                stack.pop()
+                continue
+            return None
+
+        choice = dialog_select_items(f"Add Menu Item: {current['label']}", rows)
+        if choice < 0:
+            if len(stack) > 1:
+                stack.pop()
+                continue
+            return None
+
+        action, target = actions[choice]
+        if action == 'back':
+            stack.pop()
+        elif action == 'enter':
+            stack.append({
+                'label': target.get('clean_label') or target.get('label') or 'Menu',
+                'file': target['file'],
+                'thumbnail': target.get('thumbnail', ''),
+                'is_folder': True,
+                'is_root': False,
+            })
+        else:
+            return target
+    return None
+
+
+def menu_add(handle, params):
+    list_name = params.get('active_list', 'RootList')
+    chosen = _browse_menu_path(list_name)
+    if not chosen:
+        return
+
+    mode, extra_params = _parse_plugin_url(chosen.get('file', ''))
+    if not mode:
+        notification('Could not resolve selected menu item')
+        return
+
+    default_name = _clean_menu_label(chosen.get('label', '')) or 'Menu Item'
+    custom_name = dialog_input('Menu Item Name', default_name).strip()
+    if not custom_name:
+        return
+
+    icon_name = _extract_icon_name(chosen.get('thumbnail', ''))
+    items = get_menu_items(list_name)
+    position_options = ['Top of Menu (Position 1)'] + [
+        f'Below {entry.get("name", "")} (Position {i + 2})' for i, entry in enumerate(items)
+    ]
+    pos_choice = dialog_select(f'Place "{custom_name}"', position_options)
+    if pos_choice < 0:
+        return
+
+    new_entry = {
+        'name': custom_name,
+        'mode': mode,
+        'icon': icon_name,
+        'is_folder': bool(chosen.get('is_folder', True)),
+    }
+    if extra_params:
+        new_entry['params'] = extra_params
+
+    items.insert(pos_choice, new_entry)
+    _save_menu_items(list_name, items)
+    notification(f'Added "{custom_name}" to menu')
+    container_refresh()
 
 
 def menu_move(handle, params):

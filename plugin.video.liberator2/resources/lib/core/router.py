@@ -24,6 +24,7 @@ ROUTES = {
     'navigator.set_ep_title_format': ('views.navigator', 'set_ep_title_format'),
 
     # Menu Editor & Shortcut Folders
+    'menu_editor.add': ('core.shortcuts', 'menu_add'),
     'menu_editor.move': ('core.shortcuts', 'menu_move'),
     'menu_editor.remove': ('core.shortcuts', 'menu_remove'),
     'menu_editor.rename': ('core.shortcuts', 'menu_rename'),

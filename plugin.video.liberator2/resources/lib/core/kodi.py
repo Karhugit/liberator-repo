@@ -168,6 +168,22 @@ def dialog_select(heading, options):
     return xbmcgui.Dialog().select(heading, options)
 
 
+def dialog_select_items(heading, items):
+    """Shows a Kodi select dialog with ListItems (icons and 2-line details)."""
+    list_items = []
+    for item in items:
+        li = xbmcgui.ListItem(label=item.get('label', ''), label2=item.get('label2', ''), offscreen=True)
+        thumb = item.get('icon') or ''
+        if thumb:
+            if thumb.startswith(('image://', 'http://', 'https://', 'special://')) or os.path.isabs(thumb):
+                icon_img = thumb
+            else:
+                icon_img = get_icon(thumb)
+            li.setArt({'icon': icon_img, 'thumb': icon_img})
+        list_items.append(li)
+    return xbmcgui.Dialog().select(heading, list_items, useDetails=True)
+
+
 def dialog_multiselect(heading, options, preselect=None):
     if preselect is not None:
         return xbmcgui.Dialog().multiselect(heading, options, preselect=preselect)
@@ -176,6 +192,45 @@ def dialog_multiselect(heading, options, preselect=None):
 
 def dialog_input(heading, default=''):
     return xbmcgui.Dialog().input(heading, default)
+
+
+def get_directory(directory, include_files=True):
+    """Fetches plugin items from a Kodi directory via JSON-RPC Files.GetDirectory."""
+    command = {
+        'jsonrpc': '2.0',
+        'id': 1,
+        'method': 'Files.GetDirectory',
+        'params': {
+            'directory': directory,
+            'media': 'files',
+            'properties': ['title', 'file', 'thumbnail'],
+        },
+    }
+    try:
+        raw = xbmc.executeJSONRPC(json.dumps(command))
+        data = json.loads(raw) if raw else {}
+        files = (data.get('result') or {}).get('files') or []
+    except Exception as exc:
+        logger('Kodi', f'Files.GetDirectory failed for {directory}: {exc}')
+        return []
+
+    prefix = f'plugin://{ADDON_ID}/'
+    results = []
+    for entry in files:
+        path = entry.get('file') or ''
+        if not path.startswith(prefix):
+            continue
+        ftype = entry.get('filetype') or ''
+        if not include_files and ftype != 'directory':
+            continue
+        results.append({
+            'label': entry.get('label') or entry.get('title') or '',
+            'file': path,
+            'thumbnail': entry.get('thumbnail') or '',
+            'filetype': ftype,
+            'is_folder': ftype == 'directory',
+        })
+    return results
 
 
 def get_property(key):
