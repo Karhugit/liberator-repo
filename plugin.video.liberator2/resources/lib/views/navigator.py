@@ -21,6 +21,8 @@ from core.settings import (
     EPISODE_TITLE_FORMATS,
     episode_display_format,
     episode_title_format_label,
+    orac_profile_enabled,
+    orac_profile_name,
     set_setting,
     single_ep_display_format,
 )
@@ -47,13 +49,16 @@ class Navigator:
         set_view_mode('main', content)
 
     def main(self):
+        from core.profiles import is_menu_managed_by_profile
+
         full_list = self.params.get('full_list') == 'true'
         items = get_menu_items('RootList', include_defaults=full_list)
+        menu_locked = is_menu_managed_by_profile()
         for idx, item in enumerate(items):
             url_params = {'mode': item.get('mode', 'navigator.main')}
             if item.get('params') and isinstance(item['params'], dict):
                 url_params.update(item['params'])
-            cm = [
+            cm = None if menu_locked else [
                 ('[B]Add Menu Item[/B]', RUN_PLUGIN % build_url({
                     'mode': 'menu_editor.add', 'active_list': 'RootList', 'position': str(idx)
                 })),
@@ -205,11 +210,52 @@ class Navigator:
 
     def tools(self):
         self._add({'mode': 'navigator.open_settings'}, 'Addon Settings', icon='settings', is_folder=False)
+        if orac_profile_enabled():
+            prof_name = orac_profile_name() or 'Not Selected'
+            prof_label = f'Settings Profile: [COLOR cyan][B]{prof_name} (Orac)[/B][/COLOR]'
+        else:
+            prof_label = 'Settings Profile: [B]Local Settings[/B]'
+        self._add({'mode': 'profiles.menu'}, prof_label, icon='settings', is_folder=False)
         self._add({'mode': 'navigator.view_modes'}, 'Set View Modes', icon='settings')
         self._add({'mode': 'navigator.test_orac'}, 'Test Orac Connection', icon='settings', is_folder=False)
         self._add({'mode': 'lists.force_sync'}, 'Force Orac Resync', icon='settings', is_folder=False)
         self._add({'mode': 'navigator.changelog'}, 'View Changelog', icon='lists', is_folder=False)
         self._finish('Tools & Settings')
+
+
+def profile_menu(handle, params):
+    from core.kodi import clear_property, set_property
+    from core.profiles import (
+        PROFILE_APPLYING_PROP,
+        restore_local_settings,
+        select_profile,
+        sync_now,
+    )
+
+    enabled = orac_profile_enabled()
+    options = ['Use Local Settings (Editable on This Device)', 'Select Orac Profile... (Read-Only)']
+    if enabled:
+        options.append('Sync Active Profile Now')
+
+    choice = dialog_select('Settings Profile Mode', options)
+    if choice < 0:
+        return
+    if choice == 0:
+        if enabled:
+            set_property(PROFILE_APPLYING_PROP, 'true')
+            try:
+                set_setting('orac_profile.enabled', 'false')
+            finally:
+                clear_property(PROFILE_APPLYING_PROP)
+            restore_local_settings()
+            notification('Switched to Local Settings')
+            container_refresh()
+        else:
+            notification('Already using Local Settings')
+    elif choice == 1:
+        select_profile(handle, params)
+    elif choice == 2:
+        sync_now(handle, params)
 
 
 def open_addon_settings(handle, params):
@@ -302,6 +348,9 @@ def view_modes(handle, params):
 
 
 def set_ep_title_format(handle, params):
+    if orac_profile_enabled():
+        notification('Managed by Orac profile — edit in Orac Web UI')
+        return
     setting_id = params.get('setting_id')
     heading = params.get('name') or 'Episode Title Format'
     if setting_id not in ('episode_display', 'single_ep_display', 'single_ep_display_widget'):

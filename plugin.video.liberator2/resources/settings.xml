@@ -25,6 +25,45 @@
                     <control type="edit" format="string"/>
                 </setting>
             </group>
+            <group id="profiles" label="32010">
+                <setting id="orac_profile.enabled" type="boolean" label="32011">
+                    <level>0</level>
+                    <default>false</default>
+                    <control type="toggle"/>
+                </setting>
+                <setting id="orac_profile.name" type="string" label="32012">
+                    <level>0</level>
+                    <default/>
+                    <constraints>
+                        <allowempty>true</allowempty>
+                    </constraints>
+                    <dependencies>
+                        <dependency type="enable" setting="orac_profile.enabled" operator="is">false</dependency>
+                        <dependency type="visible" setting="orac_profile.enabled" operator="is">true</dependency>
+                    </dependencies>
+                    <control type="edit" format="string"/>
+                </setting>
+                <setting id="orac_profile.select_action" type="action" label="32013">
+                    <level>0</level>
+                    <data>RunPlugin(plugin://plugin.video.liberator2/?mode=profiles.select)</data>
+                    <dependencies>
+                        <dependency type="visible" setting="orac_profile.enabled" operator="is">true</dependency>
+                    </dependencies>
+                    <control type="button" format="action">
+                        <close>false</close>
+                    </control>
+                </setting>
+                <setting id="orac_profile.sync_action" type="action" label="32014">
+                    <level>0</level>
+                    <data>RunPlugin(plugin://plugin.video.liberator2/?mode=profiles.sync_now)</data>
+                    <dependencies>
+                        <dependency type="visible" setting="orac_profile.enabled" operator="is">true</dependency>
+                    </dependencies>
+                    <control type="button" format="action">
+                        <close>false</close>
+                    </control>
+                </setting>
+            </group>
         </category>
 
         <category id="browsing" label="32100">
@@ -32,6 +71,9 @@
                 <setting id="paginate.lists" type="boolean" label="32102">
                     <level>0</level>
                     <default>true</default>
+                    <dependencies>
+                        <dependency type="enable" setting="orac_profile.enabled" operator="is">false</dependency>
+                    </dependencies>
                     <control type="toggle"/>
                 </setting>
                 <setting id="paginate.limit_addon" type="integer" label="32103">
@@ -42,6 +84,9 @@
                         <step>5</step>
                         <maximum>100</maximum>
                     </constraints>
+                    <dependencies>
+                        <dependency type="enable" setting="orac_profile.enabled" operator="is">false</dependency>
+                    </dependencies>
                     <control type="slider" format="integer"/>
                 </setting>
                 <setting id="paginate.limit_widgets" type="integer" label="32104">
@@ -52,16 +97,25 @@
                         <step>5</step>
                         <maximum>50</maximum>
                     </constraints>
+                    <dependencies>
+                        <dependency type="enable" setting="orac_profile.enabled" operator="is">false</dependency>
+                    </dependencies>
                     <control type="slider" format="integer"/>
                 </setting>
                 <setting id="widget_hide_watched" type="boolean" label="32105">
                     <level>0</level>
                     <default>false</default>
+                    <dependencies>
+                        <dependency type="enable" setting="orac_profile.enabled" operator="is">false</dependency>
+                    </dependencies>
                     <control type="toggle"/>
                 </setting>
                 <setting id="widget_hide_next_page" type="boolean" label="32106">
                     <level>0</level>
                     <default>false</default>
+                    <dependencies>
+                        <dependency type="enable" setting="orac_profile.enabled" operator="is">false</dependency>
+                    </dependencies>
                     <control type="toggle"/>
                 </setting>
             </group>
@@ -69,6 +123,9 @@
                 <setting id="show_specials" type="boolean" label="32111">
                     <level>0</level>
                     <default>false</default>
+                    <dependencies>
+                        <dependency type="enable" setting="orac_profile.enabled" operator="is">false</dependency>
+                    </dependencies>
                     <control type="toggle"/>
                 </setting>
                 <setting id="default_all_episodes" type="integer" label="32112">
@@ -81,16 +138,25 @@
                             <option label="32115">2</option>
                         </options>
                     </constraints>
+                    <dependencies>
+                        <dependency type="enable" setting="orac_profile.enabled" operator="is">false</dependency>
+                    </dependencies>
                     <control type="list" format="string"/>
                 </setting>
                 <setting id="nextep.include_unaired" type="boolean" label="32116">
                     <level>0</level>
                     <default>false</default>
+                    <dependencies>
+                        <dependency type="enable" setting="orac_profile.enabled" operator="is">false</dependency>
+                    </dependencies>
                     <control type="toggle"/>
                 </setting>
                 <setting id="nextep.include_watchlists" type="boolean" label="32356">
                     <level>0</level>
                     <default>false</default>
+                    <dependencies>
+                        <dependency type="enable" setting="orac_profile.enabled" operator="is">false</dependency>
+                    </dependencies>
                     <control type="toggle"/>
                 </setting>
                 <setting id="nextep.sort_key" type="string" label="32117">
@@ -103,11 +169,17 @@
                             <option label="32120">name</option>
                         </options>
                     </constraints>
+                    <dependencies>
+                        <dependency type="enable" setting="orac_profile.enabled" operator="is">false</dependency>
+                    </dependencies>
                     <control type="list" format="string"/>
                 </setting>
                 <setting id="nextep.sort_descending" type="boolean" label="32121">
                     <level>0</level>
                     <default>true</default>
+                    <dependencies>
+                        <dependency type="enable" setting="orac_profile.enabled" operator="is">false</dependency>
+                    </dependencies>
                     <control type="toggle"/>
                 </setting>
                 <setting id="episode_display" type="integer" label="32122">
@@ -123,6 +195,9 @@
                             <option label="32142">5</option>
                         </options>
                     </constraints>
+                    <dependencies>
+                        <dependency type="enable" setting="orac_profile.enabled" operator="is">false</dependency>
+                    </dependencies>
                     <control type="list" format="string"/>
                 </setting>
                 <setting id="single_ep_display" type="integer" label="32123">
@@ -138,6 +213,9 @@
                             <option label="32142">5</option>
                         </options>
                     </constraints>
+                    <dependencies>
+                        <dependency type="enable" setting="orac_profile.enabled" operator="is">false</dependency>
+                    </dependencies>
                     <control type="list" format="string"/>
                 </setting>
                 <setting id="single_ep_display_widget" type="integer" label="32124">
@@ -153,6 +231,9 @@
                             <option label="32142">5</option>
                         </options>
                     </constraints>
+                    <dependencies>
+                        <dependency type="enable" setting="orac_profile.enabled" operator="is">false</dependency>
+                    </dependencies>
                     <control type="list" format="string"/>
                 </setting>
             </group>
@@ -166,6 +247,9 @@
                             <option label="32133">1</option>
                         </options>
                     </constraints>
+                    <dependencies>
+                        <dependency type="enable" setting="orac_profile.enabled" operator="is">false</dependency>
+                    </dependencies>
                     <control type="list" format="string"/>
                 </setting>
                 <setting id="media_open_action.tvshow" type="integer" label="32134">
@@ -177,6 +261,9 @@
                             <option label="32133">1</option>
                         </options>
                     </constraints>
+                    <dependencies>
+                        <dependency type="enable" setting="orac_profile.enabled" operator="is">false</dependency>
+                    </dependencies>
                     <control type="list" format="string"/>
                 </setting>
             </group>
@@ -184,6 +271,9 @@
                 <setting id="use_viewtypes" type="boolean" label="32141">
                     <level>0</level>
                     <default>false</default>
+                    <dependencies>
+                        <dependency type="enable" setting="orac_profile.enabled" operator="is">false</dependency>
+                    </dependencies>
                     <control type="toggle"/>
                 </setting>
             </group>
@@ -194,31 +284,49 @@
                 <setting id="autoplay_movies" type="boolean" label="32202">
                     <level>0</level>
                     <default>false</default>
+                    <dependencies>
+                        <dependency type="enable" setting="orac_profile.enabled" operator="is">false</dependency>
+                    </dependencies>
                     <control type="toggle"/>
                 </setting>
                 <setting id="autoplay_episodes" type="boolean" label="32203">
                     <level>0</level>
                     <default>false</default>
+                    <dependencies>
+                        <dependency type="enable" setting="orac_profile.enabled" operator="is">false</dependency>
+                    </dependencies>
                     <control type="toggle"/>
                 </setting>
                 <setting id="orac.strict_dedupe" type="boolean" label="32204">
                     <level>0</level>
                     <default>false</default>
+                    <dependencies>
+                        <dependency type="enable" setting="orac_profile.enabled" operator="is">false</dependency>
+                    </dependencies>
                     <control type="toggle"/>
                 </setting>
                 <setting id="orac.use_local_files" type="boolean" label="32208">
                     <level>0</level>
                     <default>true</default>
+                    <dependencies>
+                        <dependency type="enable" setting="orac_profile.enabled" operator="is">false</dependency>
+                    </dependencies>
                     <control type="toggle"/>
                 </setting>
                 <setting id="orac.skip_intro" type="boolean" label="32205">
                     <level>0</level>
                     <default>false</default>
+                    <dependencies>
+                        <dependency type="enable" setting="orac_profile.enabled" operator="is">false</dependency>
+                    </dependencies>
                     <control type="toggle"/>
                 </setting>
                 <setting id="nextep.auto_prompt" type="boolean" label="32206">
                     <level>0</level>
                     <default>true</default>
+                    <dependencies>
+                        <dependency type="enable" setting="orac_profile.enabled" operator="is">false</dependency>
+                    </dependencies>
                     <control type="toggle"/>
                 </setting>
                 <setting id="nextep.prompt_seconds" type="integer" label="32207">
@@ -229,6 +337,9 @@
                         <step>5</step>
                         <maximum>120</maximum>
                     </constraints>
+                    <dependencies>
+                        <dependency type="enable" setting="orac_profile.enabled" operator="is">false</dependency>
+                    </dependencies>
                     <control type="slider" format="integer"/>
                 </setting>
             </group>
@@ -245,6 +356,9 @@
                             <option label="32304">quality</option>
                         </options>
                     </constraints>
+                    <dependencies>
+                        <dependency type="enable" setting="orac_profile.enabled" operator="is">false</dependency>
+                    </dependencies>
                     <control type="list" format="string"/>
                 </setting>
             </group>
@@ -272,6 +386,9 @@
                             <option label="32355">FFCBD5E1</option>
                         </options>
                     </constraints>
+                    <dependencies>
+                        <dependency type="enable" setting="orac_profile.enabled" operator="is">false</dependency>
+                    </dependencies>
                     <control type="list" format="string"/>
                 </setting>
                 <setting id="color.provider.premiumize" type="string" label="32307">
@@ -297,6 +414,9 @@
                             <option label="32355">FFCBD5E1</option>
                         </options>
                     </constraints>
+                    <dependencies>
+                        <dependency type="enable" setting="orac_profile.enabled" operator="is">false</dependency>
+                    </dependencies>
                     <control type="list" format="string"/>
                 </setting>
                 <setting id="color.provider.torbox" type="string" label="32308">
@@ -322,6 +442,9 @@
                             <option label="32355">FFCBD5E1</option>
                         </options>
                     </constraints>
+                    <dependencies>
+                        <dependency type="enable" setting="orac_profile.enabled" operator="is">false</dependency>
+                    </dependencies>
                     <control type="list" format="string"/>
                 </setting>
                 <setting id="color.provider.alldebrid" type="string" label="32309">
@@ -347,6 +470,9 @@
                             <option label="32355">FFCBD5E1</option>
                         </options>
                     </constraints>
+                    <dependencies>
+                        <dependency type="enable" setting="orac_profile.enabled" operator="is">false</dependency>
+                    </dependencies>
                     <control type="list" format="string"/>
                 </setting>
                 <setting id="color.provider.offcloud" type="string" label="32310">
@@ -372,6 +498,9 @@
                             <option label="32355">FFCBD5E1</option>
                         </options>
                     </constraints>
+                    <dependencies>
+                        <dependency type="enable" setting="orac_profile.enabled" operator="is">false</dependency>
+                    </dependencies>
                     <control type="list" format="string"/>
                 </setting>
                 <setting id="color.provider.easydebrid" type="string" label="32311">
@@ -397,6 +526,9 @@
                             <option label="32355">FFCBD5E1</option>
                         </options>
                     </constraints>
+                    <dependencies>
+                        <dependency type="enable" setting="orac_profile.enabled" operator="is">false</dependency>
+                    </dependencies>
                     <control type="list" format="string"/>
                 </setting>
                 <setting id="color.provider.easynews" type="string" label="32312">
@@ -422,6 +554,9 @@
                             <option label="32355">FFCBD5E1</option>
                         </options>
                     </constraints>
+                    <dependencies>
+                        <dependency type="enable" setting="orac_profile.enabled" operator="is">false</dependency>
+                    </dependencies>
                     <control type="list" format="string"/>
                 </setting>
                 <setting id="color.provider.local" type="string" label="32313">
@@ -447,6 +582,9 @@
                             <option label="32355">FFCBD5E1</option>
                         </options>
                     </constraints>
+                    <dependencies>
+                        <dependency type="enable" setting="orac_profile.enabled" operator="is">false</dependency>
+                    </dependencies>
                     <control type="list" format="string"/>
                 </setting>
             </group>
@@ -474,6 +612,9 @@
                             <option label="32355">FFCBD5E1</option>
                         </options>
                     </constraints>
+                    <dependencies>
+                        <dependency type="enable" setting="orac_profile.enabled" operator="is">false</dependency>
+                    </dependencies>
                     <control type="list" format="string"/>
                 </setting>
                 <setting id="color.quality.1080p" type="string" label="32322">
@@ -499,6 +640,9 @@
                             <option label="32355">FFCBD5E1</option>
                         </options>
                     </constraints>
+                    <dependencies>
+                        <dependency type="enable" setting="orac_profile.enabled" operator="is">false</dependency>
+                    </dependencies>
                     <control type="list" format="string"/>
                 </setting>
                 <setting id="color.quality.720p" type="string" label="32323">
@@ -524,6 +668,9 @@
                             <option label="32355">FFCBD5E1</option>
                         </options>
                     </constraints>
+                    <dependencies>
+                        <dependency type="enable" setting="orac_profile.enabled" operator="is">false</dependency>
+                    </dependencies>
                     <control type="list" format="string"/>
                 </setting>
                 <setting id="color.quality.sd" type="string" label="32324">
@@ -549,6 +696,9 @@
                             <option label="32355">FFCBD5E1</option>
                         </options>
                     </constraints>
+                    <dependencies>
+                        <dependency type="enable" setting="orac_profile.enabled" operator="is">false</dependency>
+                    </dependencies>
                     <control type="list" format="string"/>
                 </setting>
             </group>

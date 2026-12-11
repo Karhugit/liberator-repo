@@ -48,6 +48,55 @@ def trakt_user():
     return get_setting('trakt.user', '')
 
 
+def orac_profile_enabled():
+    return get_bool('orac_profile.enabled', False)
+
+
+def orac_profile_name():
+    return get_setting('orac_profile.name', '').strip()
+
+
+PROFILE_MANAGED_KEYS = (
+    'paginate.lists',
+    'paginate.limit_addon',
+    'paginate.limit_widgets',
+    'widget_hide_watched',
+    'widget_hide_next_page',
+    'show_specials',
+    'default_all_episodes',
+    'nextep.include_unaired',
+    'nextep.include_watchlists',
+    'nextep.sort_key',
+    'nextep.sort_descending',
+    'episode_display',
+    'single_ep_display',
+    'single_ep_display_widget',
+    'media_open_action.movie',
+    'media_open_action.tvshow',
+    'use_viewtypes',
+    'autoplay_movies',
+    'autoplay_episodes',
+    'orac.strict_dedupe',
+    'orac.use_local_files',
+    'orac.skip_intro',
+    'nextep.auto_prompt',
+    'nextep.prompt_seconds',
+    'sources.highlight_mode',
+    'color.provider.realdebrid',
+    'color.provider.premiumize',
+    'color.provider.torbox',
+    'color.provider.alldebrid',
+    'color.provider.offcloud',
+    'color.provider.easydebrid',
+    'color.provider.easynews',
+    'color.provider.local',
+    'color.quality.4k',
+    'color.quality.1080p',
+    'color.quality.720p',
+    'color.quality.sd',
+)
+
+
 def paginate(is_home=False):
     return get_bool('paginate.lists', True)
 

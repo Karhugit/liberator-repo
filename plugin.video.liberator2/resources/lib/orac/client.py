@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+from urllib.parse import quote
 import requests
 from core.kodi import logger
 from core.settings import orac_base_url
@@ -272,6 +273,14 @@ class OracClient:
 
     def scan_local_folder(self, params=None):
         return self.get('api/local_folders/scan', params=params)
+
+    # --- Client Settings Profiles (Read-Only Sync) ---
+    def get_client_profiles(self):
+        return self.get('api/client_profiles')
+
+    def get_client_profile(self, name, since_rev=None):
+        params = {'since_rev': str(since_rev)} if since_rev is not None else None
+        return self.get(f'api/client_profiles/{quote(str(name), safe="")}', params=params)
 
 
 _CLIENT_CACHE = {'url': None, 'client': None}

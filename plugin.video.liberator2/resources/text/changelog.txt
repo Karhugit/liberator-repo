@@ -1,3 +1,7 @@
+[COLOR dodgerblue][B]Version 0.1.10[/B][/COLOR]
+- Added Orac Client Settings Profiles (Tools & Settings -> Settings Profile and Addon Settings -> Profiles) to pull shared read-only settings from Orac Server with automatic local backup/restore and background revision polling
+- Added optional read-only Main Menu sync from Orac profiles, backing up and restoring local menus automatically and locking Main Menu editor actions while profile-managed
+
 [COLOR dodgerblue][B]Version 0.1.9[/B][/COLOR]
 - Added Add Menu Item to the Main Menu context menu so users can browse down through the main menu and submenus (such as Movies -> Recommendations) to add folders or actions at any position
 - Updated the Liberator 2 addon icon with a stylized futuristic "2"

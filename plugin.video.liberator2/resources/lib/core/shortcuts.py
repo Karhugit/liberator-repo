@@ -80,6 +80,13 @@ def _save_menu_items(list_name, items):
     _save_menus(menus)
 
 
+def _is_profile_menu_locked(list_name):
+    if list_name != 'RootList':
+        return False
+    from core.profiles import is_menu_managed_by_profile
+    return is_menu_managed_by_profile()
+
+
 _EXCLUDED_BROWSE_MODES = {
     'noop',
     'playback.play',
@@ -224,6 +231,9 @@ def _browse_menu_path(list_name='RootList'):
 
 def menu_add(handle, params):
     list_name = params.get('active_list', 'RootList')
+    if _is_profile_menu_locked(list_name):
+        notification('Main Menu is managed by Orac profile (read-only)')
+        return
     chosen = _browse_menu_path(list_name)
     if not chosen:
         return
@@ -264,6 +274,9 @@ def menu_add(handle, params):
 
 def menu_move(handle, params):
     list_name = params.get('active_list', 'RootList')
+    if _is_profile_menu_locked(list_name):
+        notification('Main Menu is managed by Orac profile (read-only)')
+        return
     pos = int(params.get('position', '0'))
     items = get_menu_items(list_name)
     if len(items) <= 1 or not (0 <= pos < len(items)):
@@ -280,6 +293,9 @@ def menu_move(handle, params):
 
 def menu_remove(handle, params):
     list_name = params.get('active_list', 'RootList')
+    if _is_profile_menu_locked(list_name):
+        notification('Main Menu is managed by Orac profile (read-only)')
+        return
     pos = int(params.get('position', '0'))
     items = get_menu_items(list_name)
     if len(items) <= 1 or not (0 <= pos < len(items)):
@@ -295,6 +311,9 @@ def menu_remove(handle, params):
 
 def menu_rename(handle, params):
     list_name = params.get('active_list', 'RootList')
+    if _is_profile_menu_locked(list_name):
+        notification('Main Menu is managed by Orac profile (read-only)')
+        return
     pos = int(params.get('position', '0'))
     items = get_menu_items(list_name)
     if not (0 <= pos < len(items)):
@@ -310,6 +329,9 @@ def menu_rename(handle, params):
 
 def menu_restore(handle, params):
     list_name = params.get('active_list', 'RootList')
+    if _is_profile_menu_locked(list_name):
+        notification('Main Menu is managed by Orac profile (read-only)')
+        return
     if not dialog_confirm('Restore Default Menu', 'Restore the main menu back to defaults?'):
         return
     menus = _load_menus()

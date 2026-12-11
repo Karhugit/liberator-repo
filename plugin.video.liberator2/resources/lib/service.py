@@ -1,8 +1,10 @@
 # -*- coding: utf-8 -*-
 import json
+import time
 import xbmc
 from core.kodi import clear_property, get_property, logger
-from core.settings import get_bool, get_int
+from core.profiles import PROFILE_APPLYING_PROP, restore_local_settings, sync_active_profile
+from core.settings import get_bool, get_int, orac_profile_enabled, orac_profile_name
 from orac.client import OracClientError, get_orac_client
 from playback.player import PLAYBACK_META_PROP
 from playback.sources import play as start_next_episode_play
@@ -138,12 +140,44 @@ class LiberatorPlayer(xbmc.Player):
 
 
 class LiberatorService(xbmc.Monitor):
+    def __init__(self):
+        super().__init__()
+        self._last_profile_mode = orac_profile_enabled()
+        self._last_profile_name = orac_profile_name()
+        self._last_profile_poll = 0.0
+
+    def onSettingsChanged(self):
+        if get_property(PROFILE_APPLYING_PROP) == 'true':
+            return
+        enabled = orac_profile_enabled()
+        name = orac_profile_name()
+        prev_enabled = self._last_profile_mode
+        prev_name = self._last_profile_name
+        self._last_profile_mode = enabled
+        self._last_profile_name = name
+
+        if prev_enabled and not enabled:
+            restore_local_settings()
+        elif enabled and name and (not prev_enabled or name != prev_name):
+            sync_active_profile(force=True, notify=False)
+            self._last_profile_poll = time.time()
+
     def run(self):
         logger('Service', 'Liberator 2 service started')
         player = LiberatorPlayer()
+        if orac_profile_enabled() and orac_profile_name():
+            sync_active_profile(force=False, notify=False)
+            self._last_profile_poll = time.time()
+
         while not self.abortRequested():
-            if player.isPlayingVideo():
+            is_playing = player.isPlayingVideo()
+            if is_playing:
                 player.poll_progress()
+            elif orac_profile_enabled() and orac_profile_name():
+                now = time.time()
+                if now - self._last_profile_poll >= 300:
+                    self._last_profile_poll = now
+                    sync_active_profile(force=False, notify=False)
             if self.waitForAbort(1):
                 break
         logger('Service', 'Liberator 2 service stopped')

@@ -30,6 +30,30 @@ msgctxt "#32004"
 msgid "Orac / Trakt User"
 msgstr ""
 
+msgctxt "#32010"
+msgid "Settings Profile"
+msgstr ""
+
+msgctxt "#32011"
+msgid "Use Orac Profile Settings (Read-Only)"
+msgstr ""
+
+msgctxt "#32012"
+msgid "Active Orac Profile"
+msgstr ""
+
+msgctxt "#32013"
+msgid "Select Orac Profile..."
+msgstr ""
+
+msgctxt "#32014"
+msgid "Sync Profile Now"
+msgstr ""
+
+msgctxt "#32015"
+msgid "Settings below are managed by your Orac profile"
+msgstr ""
+
 msgctxt "#32100"
 msgid "Browsing & UI"
 msgstr ""

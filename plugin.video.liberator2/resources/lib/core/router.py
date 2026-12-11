@@ -23,6 +23,11 @@ ROUTES = {
     'navigator.save_view': ('views.navigator', 'save_view'),
     'navigator.set_ep_title_format': ('views.navigator', 'set_ep_title_format'),
 
+    # Settings Profiles (Read-Only Orac Sync)
+    'profiles.select': ('core.profiles', 'select_profile'),
+    'profiles.sync_now': ('core.profiles', 'sync_now'),
+    'profiles.menu': ('views.navigator', 'profile_menu'),
+
     # Menu Editor & Shortcut Folders
     'menu_editor.add': ('core.shortcuts', 'menu_add'),
     'menu_editor.move': ('core.shortcuts', 'menu_move'),
