@@ -1,3 +1,7 @@
+[COLOR dodgerblue][B]Version 0.1.11[/B][/COLOR]
+- Passed normalized movie and media release dates (`YYYYMMDD` -> `YYYY-MM-DD`) to Kodi via `setPremiered()` (with year fallback) so skins can display `ListItem.Premiered`
+- Preserved Orac `ORDER BY` sort order in Internal and External Indexes by applying `set_sort_method('none')` and disabling disc caching (`cache_to_disc=False`) on internal index views so edited index settings take effect immediately
+
 [COLOR dodgerblue][B]Version 0.1.10[/B][/COLOR]
 - Added Orac Client Settings Profiles (Tools & Settings -> Settings Profile and Addon Settings -> Profiles) to pull shared read-only settings from Orac Server with automatic local backup/restore and background revision polling
 - Added optional read-only Main Menu sync from Orac profiles, backing up and restoring local menus automatically and locking Main Menu editor actions while profile-managed

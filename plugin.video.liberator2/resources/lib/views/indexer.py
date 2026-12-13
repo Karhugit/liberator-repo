@@ -12,6 +12,7 @@ from core.kodi import (
     notification,
     set_category,
     set_content,
+    set_sort_method,
     set_view_mode,
 )
 from core.settings import nextep_include_unaired, nextep_include_watchlists
@@ -73,7 +74,8 @@ def internal(handle, params):
 
     set_content(handle, 'files')
     set_category(handle, f'{item_type.title()} Indexes')
-    end_directory(handle)
+    set_sort_method(handle, 'none')
+    end_directory(handle, cache_to_disc=False)
     set_view_mode('main', 'files')
 
 
@@ -146,8 +148,8 @@ def internal_view(handle, params):
     content = 'tvshows' if item_type == 'tvshow' else ('movies' if item_type == 'movie' else 'episodes')
     set_content(handle, content)
     set_category(handle, index_id)
-    no_cache = params.get('no_cache') == 'true' or is_random or item_type == 'episode'
-    end_directory(handle, cache_to_disc=not (is_ext or no_cache))
+    set_sort_method(handle, 'none')
+    end_directory(handle, cache_to_disc=False)
     set_view_mode(f'view.{content}', content, is_ext)
 
 
@@ -215,6 +217,7 @@ def external_discover(handle, params):
     content = 'tvshows' if media_type == 'tvshow' else 'movies'
     set_content(handle, content)
     set_category(handle, name)
+    set_sort_method(handle, 'none')
     end_directory(handle, cache_to_disc=not (is_ext or is_random))
     set_view_mode(f'view.{content}', content, is_ext)
 

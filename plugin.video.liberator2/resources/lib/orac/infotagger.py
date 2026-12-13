@@ -54,11 +54,45 @@ def _apply_resume_and_watched(li, info_tag, meta):
     return watched
 
 
+def _normalize_date(raw):
+    if raw is None:
+        return ''
+    s = str(raw).strip()
+    if not s:
+        return ''
+    if len(s) == 8 and s.isdigit():
+        return f'{s[:4]}-{s[4:6]}-{s[6:]}'
+    return s[:10]
+
+
 def _apply_common_tag(info_tag, meta, media_type, title=None):
     info_tag.setMediaType(media_type)
     info_tag.setTitle(title or meta.get('episode_title') or meta.get('title') or '')
     info_tag.setOriginalTitle(meta.get('original_title') or '')
-    info_tag.setYear(_safe_int(meta.get('year') or meta.get('show_year')))
+
+    if media_type == 'episode':
+        raw_date = (
+            meta.get('air_date')
+            or meta.get('first_aired')
+            or meta.get('premiered')
+            or meta.get('released')
+            or meta.get('release_date')
+        )
+    else:
+        raw_date = (
+            meta.get('released')
+            or meta.get('release_date')
+            or meta.get('premiered')
+            or meta.get('first_aired')
+            or meta.get('air_date')
+        )
+    premiered = _normalize_date(raw_date)
+
+    year = _safe_int(meta.get('year') or meta.get('show_year'))
+    if not year and len(premiered) >= 4:
+        year = _safe_int(premiered[:4])
+    info_tag.setYear(year)
+
     info_tag.setPlot(meta.get('episode_overview') or meta.get('overview') or meta.get('show_overview') or '')
     info_tag.setTagLine(meta.get('tagline') or '')
     info_tag.setTrailer(meta.get('trailer') or '')
@@ -79,9 +113,10 @@ def _apply_common_tag(info_tag, meta, media_type, title=None):
     elif isinstance(studio, list) and studio:
         info_tag.setStudios([str(s) for s in studio if s])
 
-    premiered = meta.get('premiered') or meta.get('air_date') or meta.get('first_aired') or ''
     if premiered:
-        info_tag.setFirstAired(str(premiered)[:10])
+        info_tag.setPremiered(premiered)
+        if media_type == 'episode':
+            info_tag.setFirstAired(premiered)
 
     duration = _safe_int(meta.get('duration') or meta.get('runtime'))
     if duration > 0:
