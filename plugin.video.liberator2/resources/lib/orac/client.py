@@ -132,13 +132,35 @@ class OracClient:
                 'GET',
                 url,
                 params={'tmdb_id': tmdb_id, 'season': season, 'episode': episode},
-                timeout=5,
+                timeout=10,
             )
             if resp.ok:
                 return resp.json()
         except Exception as exc:
             logger('OracClient', f'Local prefetch lookup failed: {exc}')
         return None
+
+    def prepare_local_file(self, file_path, timeout=45):
+        url = f'{self.base_url}/api/local_folders/prepare'
+        try:
+            resp = self.session.request(
+                'GET',
+                url,
+                params={'file': file_path},
+                timeout=timeout,
+            )
+            try:
+                data = resp.json()
+            except ValueError:
+                data = {}
+            if resp.ok and data.get('ready'):
+                return data
+            if resp.status_code == 404:
+                return {'ready': False, 'exists': False, 'error': data.get('error') or 'Media file not found'}
+            return {'ready': False, 'exists': data.get('exists'), 'error': data.get('error') or f'HTTP {resp.status_code}'}
+        except requests.exceptions.RequestException as exc:
+            logger('OracClient', f'Local prepare failed for {file_path}: {exc}')
+            return {'ready': False, 'error': str(exc)}
 
     def mark_undesirable(self, params=None):
         return self.put('mark_undesirable', params=params)

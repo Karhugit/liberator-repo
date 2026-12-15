@@ -1,3 +1,7 @@
+[COLOR dodgerblue][B]Version 0.1.12[/B][/COLOR]
+- Implemented full External Indexes support for Movies and TV Shows: added + Create New Index, Edit Index, and Delete Index with confirmation, ported the complete External Index Builder dialog (all TMDb discover filters, person cast search, keyword search, live watch providers, mutual exclusivity, and Add to Library), fixed Orac API query parameter names (item_type / index_id), and added client-side Random shuffle with immediate cache-free refresh
+- Added platter / sleeping drive wake-up preparation via Orac /api/local_folders/prepare before starting local playback (zero-scrape episodes and scraped Orac Local sources) with a cancelable "Waking local drive..." splash only when spin-up exceeds 0.5s and automatic fallback on missing files
+
 [COLOR dodgerblue][B]Version 0.1.11[/B][/COLOR]
 - Passed normalized movie and media release dates (`YYYYMMDD` -> `YYYY-MM-DD`) to Kodi via `setPremiered()` (with year fallback) so skins can display `ListItem.Premiered`
 - Preserved Orac `ORDER BY` sort order in Internal and External Indexes by applying `set_sort_method('none')` and disabling disc caching (`cache_to_disc=False`) on internal index views so edited index settings take effect immediately

@@ -92,6 +92,7 @@ _EXCLUDED_BROWSE_MODES = {
     'playback.play',
     'playback.trailer',
     'indexer.internal_create',
+    'indexer.external_create',
     'shortcuts.folder_create',
     'navigator.save_view',
     'navigator.set_ep_title_format',

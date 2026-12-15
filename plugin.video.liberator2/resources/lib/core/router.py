@@ -92,6 +92,8 @@ ROUTES = {
     'indexer.internal_delete': ('views.indexer', 'internal_delete'),
     'indexer.internal_view': ('views.indexer', 'internal_view'),
     'indexer.external': ('views.indexer', 'external_list'),
+    'indexer.external_create': ('views.indexer', 'external_create'),
+    'indexer.external_edit': ('views.indexer', 'external_edit'),
     'indexer.external_discover': ('views.indexer', 'external_discover'),
     'indexer.external_delete': ('views.indexer', 'external_delete'),
 

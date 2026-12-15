@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import json
+import random
 from core.kodi import (
     add_dir,
     add_items,
@@ -155,9 +156,18 @@ def internal_view(handle, params):
 
 def external_list(handle, params):
     media_type = params.get('media_type', 'movie')
+    add_dir(
+        handle,
+        {'mode': 'indexer.external_create', 'media_type': media_type},
+        '[B]+ Create New Index[/B]',
+        icon='new',
+        is_folder=False,
+    )
+
     try:
-        resp = get_orac_client().get_external_indexes({'media_type': media_type}) or {}
+        resp = get_orac_client().get_external_indexes({'item_type': media_type}) or {}
     except OracClientError as exc:
+        logger('Indexer', f'External indexes error: {exc}')
         notification(str(exc))
         end_directory(handle, cache_to_disc=False)
         return
@@ -165,11 +175,30 @@ def external_list(handle, params):
     indexes = resp.get('indexes', []) if isinstance(resp, dict) else resp
     for idx in indexes:
         name = idx.get('id', 'Unnamed')
-        is_random = '[random]' in json.dumps(idx.get('parameters', {}))
-        cm = [(
-            '[B]Delete Index[/B]',
-            RUN_PLUGIN % build_url({'mode': 'indexer.external_delete', 'name': name, 'media_type': media_type}),
-        )]
+        p_dict = idx.get('parameters') or {}
+        if isinstance(p_dict, str):
+            try:
+                p_dict = json.loads(p_dict) or {}
+            except (ValueError, TypeError):
+                p_dict = {}
+        stored_media_type = idx.get('media_type') or media_type
+        is_random = p_dict.get('sort_by') == 'random' or '[random]' in json.dumps(p_dict)
+        edit_params = {
+            'mode': 'indexer.external_edit',
+            'media_type': media_type,
+            'stored_media_type': stored_media_type,
+            'index_name': name,
+            'parameters': json.dumps(p_dict),
+        }
+        if idx.get('add_to_library'):
+            edit_params['add_to_library'] = 'true'
+        cm = [
+            ('[B]Edit Index[/B]', RUN_PLUGIN % build_url(edit_params)),
+            (
+                '[B]Delete Index[/B]',
+                RUN_PLUGIN % build_url({'mode': 'indexer.external_delete', 'name': name, 'media_type': stored_media_type}),
+            ),
+        ]
         add_dir(
             handle,
             {
@@ -185,9 +214,31 @@ def external_list(handle, params):
         )
 
     set_content(handle, 'files')
-    set_category(handle, f'Discover ({media_type.title()})')
-    end_directory(handle)
+    category_label = 'External TV Show Indexes' if media_type in ('tv', 'tvshow', 'show') else 'External Movie Indexes'
+    set_category(handle, category_label)
+    set_sort_method(handle, 'none')
+    end_directory(handle, cache_to_disc=False)
     set_view_mode('main', 'files')
+
+
+def external_create(handle, params):
+    from windows.external_indexer import open_external_indexer_dialog
+    open_external_indexer_dialog({
+        'media_type': params.get('media_type', 'movie'),
+        'is_edit': 'false',
+    })
+
+
+def external_edit(handle, params):
+    from windows.external_indexer import open_external_indexer_dialog
+    open_external_indexer_dialog({
+        'media_type': params.get('media_type', 'movie'),
+        'stored_media_type': params.get('stored_media_type', params.get('media_type', 'movie')),
+        'is_edit': 'true',
+        'index_name': params.get('index_name', ''),
+        'parameters': params.get('parameters', '{}'),
+        'add_to_library': params.get('add_to_library', ''),
+    })
 
 
 def external_discover(handle, params):
@@ -206,6 +257,9 @@ def external_discover(handle, params):
         end_directory(handle, cache_to_disc=False)
         return
 
+    if is_random and isinstance(rows, list) and len(rows) > 1:
+        random.shuffle(rows)
+
     is_ext = external()
     kodi_items = []
     for raw in rows:
@@ -218,7 +272,7 @@ def external_discover(handle, params):
     set_content(handle, content)
     set_category(handle, name)
     set_sort_method(handle, 'none')
-    end_directory(handle, cache_to_disc=not (is_ext or is_random))
+    end_directory(handle, cache_to_disc=False)
     set_view_mode(f'view.{content}', content, is_ext)
 
 
@@ -227,8 +281,10 @@ def external_delete(handle, params):
     media_type = params.get('media_type', 'movie')
     if not name:
         return
+    if not dialog_confirm('Delete Index', f'Delete external index [B]{name}[/B]?'):
+        return
     try:
-        get_orac_client().delete_external_index({'id': name, 'media_type': media_type})
+        get_orac_client().delete_external_index({'index_id': name, 'item_type': media_type})
         notification(f'Removed {name}')
         container_refresh()
     except OracClientError as exc:

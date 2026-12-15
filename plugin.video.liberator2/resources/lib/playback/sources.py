@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
 from datetime import date
 import math
+import os
 import threading
 import time
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qsl, unquote, urlsplit
 import requests
 import xbmc
 import xbmcplugin
@@ -337,6 +338,67 @@ def _resolve_source(client, item, meta):
     return None
 
 
+def _extract_local_file_path(url_str):
+    if not url_str:
+        return None
+    parsed = urlsplit(str(url_str))
+    if '/api/local_folders/stream' not in parsed.path:
+        return None
+    for k, v in parse_qsl(parsed.query, keep_blank_values=True):
+        if k == 'file' and v:
+            return unquote(v)
+    return None
+
+
+def _prepare_local_stream(client, file_path, meta, splash=None, timeout=45.0):
+    """Wakes sleeping platter drives via Orac /prepare before handing stream URLs to Kodi."""
+    if not file_path:
+        return 'ready', None
+
+    prep_box = {'res': None}
+
+    def _do_prepare():
+        prep_box['res'] = client.prepare_local_file(file_path, timeout=timeout)
+
+    start_ts = time.time()
+    p_worker = threading.Thread(target=_do_prepare, daemon=True)
+    p_worker.start()
+    monitor = xbmc.Monitor()
+    created_splash = None
+    filename = os.path.basename(file_path)
+
+    while p_worker.is_alive():
+        if monitor.abortRequested() or (splash and splash.is_canceled) or (created_splash and created_splash.is_canceled):
+            return 'cancelled', created_splash
+        if splash and splash.skip_requested:
+            return 'skipped', created_splash
+
+        elapsed = time.time() - start_ts
+        if splash is None:
+            if created_splash is None and elapsed >= 0.5:
+                created_splash = SourcesPlayback('sources_playback.xml', meta=meta)
+                created_splash.show()
+                xbmc.sleep(50)
+                created_splash.set_resolver_mode()
+                created_splash.set_busy_spinner(True)
+            if created_splash is not None:
+                created_splash.update_resolver(
+                    text=f'ORAC LOCAL[CR]{filename}',
+                    percent=0,
+                    status_text=f'Waking local drive... ({int(elapsed)}s)',
+                )
+        else:
+            splash.update_resolver(status_text=f'Waking local drive... ({int(elapsed)}s)')
+        xbmc.sleep(50)
+
+    res = prep_box['res'] or {}
+    if res.get('ready'):
+        return 'ready', created_splash
+    if res.get('exists') is False:
+        return 'missing', created_splash
+    return 'failed', created_splash
+
+
 def _build_playback_queue(results, chosen=None):
     cached = [r for r in results if 'Uncached' not in r.get('cache_provider', '')]
     if chosen is None:
@@ -424,23 +486,42 @@ def play(handle, params):
                 raw_url = local_ep['stream_url']
                 local_stream_url = f'{client.base_url}{raw_url}' if raw_url.startswith('/') else raw_url
                 logger('Sources', f"Playing pre-downloaded local episode directly (zero-scrape): {local_ep.get('release_name')}")
-                status, handle_used = play_and_verify(
-                    handle,
-                    local_stream_url,
-                    meta,
-                    splash=None,
-                    handle_used=handle_used,
-                    force_direct_play=force_direct_play,
-                    timeout_seconds=15.0,
-                )
-                if status == 'started':
-                    return
-                if status == 'cancelled':
+                file_path = local_ep.get('file_path') or _extract_local_file_path(raw_url)
+                prep_status, wake_splash = _prepare_local_stream(client, file_path, meta, splash=None, timeout=45.0)
+                if prep_status == 'cancelled':
+                    if wake_splash:
+                        wake_splash.close()
                     clear_property(PLAYBACK_META_PROP)
                     if not handle_used:
                         _fail_resolve(handle)
                     return
-                logger('Sources', f'Local download playback failed ({status}), falling back to Orac scrape')
+                if prep_status == 'ready':
+                    if wake_splash:
+                        wake_splash.set_busy_spinner(False)
+                        wake_splash.update_resolver(percent=0, remaining_seconds=25)
+                    status, handle_used = play_and_verify(
+                        handle,
+                        local_stream_url,
+                        meta,
+                        splash=wake_splash,
+                        handle_used=handle_used,
+                        force_direct_play=force_direct_play,
+                        timeout_seconds=25.0,
+                    )
+                    if wake_splash:
+                        wake_splash.close()
+                    if status == 'started':
+                        return
+                    if status == 'cancelled':
+                        clear_property(PLAYBACK_META_PROP)
+                        if not handle_used:
+                            _fail_resolve(handle)
+                        return
+                    logger('Sources', f'Local download playback failed ({status}), falling back to Orac scrape')
+                else:
+                    if wake_splash:
+                        wake_splash.close()
+                    logger('Sources', f'Local download prepare returned {prep_status}, falling back to Orac scrape')
 
         splash = SourcesPlayback('sources_playback.xml', meta=meta)
         splash.show()
@@ -522,8 +603,15 @@ def play(handle, params):
 
             splash.reset_skip()
             splash.set_busy_spinner(True)
+            local_file_path = candidate.get('local_path') or _extract_local_file_path(candidate.get('url', ''))
+            is_local_item = bool(candidate.get('is_local')) or bool(local_file_path)
             is_en = _is_easynews_item(candidate, candidate.get('url', ''))
-            probe_msg = 'Checking Easynews stream...' if is_en else 'Resolving source...'
+            if is_local_item:
+                probe_msg = 'Waking local drive...'
+            elif is_en:
+                probe_msg = 'Checking Easynews stream...'
+            else:
+                probe_msg = 'Resolving source...'
             splash.update_resolver(
                 text=_format_resolve_display(idx, total, candidate),
                 percent=0,
@@ -560,6 +648,15 @@ def play(handle, params):
             if skipped_resolve or not stream_url:
                 logger('Sources', f'Source {idx}/{total} skipped or failed to resolve, trying next source')
                 continue
+
+            if is_local_item and local_file_path:
+                prep_status, _ = _prepare_local_stream(client, local_file_path, meta, splash=splash, timeout=45.0)
+                if prep_status == 'cancelled':
+                    cancelled = True
+                    break
+                if prep_status != 'ready':
+                    logger('Sources', f'Local source {idx}/{total} prepare {prep_status}, trying next source')
+                    continue
 
             splash.set_busy_spinner(False)
             splash.update_resolver(percent=0, remaining_seconds=22)
