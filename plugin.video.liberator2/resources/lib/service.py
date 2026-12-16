@@ -2,13 +2,23 @@
 import json
 import time
 import xbmc
-from core.kodi import clear_property, get_property, logger
+from core.kodi import clear_property, get_property, logger, notification
 from core.profiles import PROFILE_APPLYING_PROP, restore_local_settings, sync_active_profile
-from core.settings import get_bool, get_int, orac_profile_enabled, orac_profile_name
+from core.settings import get_bool, get_int, orac_profile_enabled, orac_profile_name, skip_intro
 from orac.client import OracClientError, get_orac_client
 from playback.player import PLAYBACK_META_PROP
 from playback.sources import play as start_next_episode_play
 from windows.next_episode import NextEpisode
+
+
+def _parse_segment(raw_seg):
+    """Normalizes an IntroDB segment dict or JSON string into a dict (or None)."""
+    if isinstance(raw_seg, str) and raw_seg.strip():
+        try:
+            raw_seg = json.loads(raw_seg)
+        except Exception:
+            return None
+    return raw_seg if isinstance(raw_seg, dict) else None
 
 
 class LiberatorPlayer(xbmc.Player):
@@ -19,16 +29,25 @@ class LiberatorPlayer(xbmc.Player):
         self.current_time = 0.0
         self.nextep_prompted = False
         self.marked_watched = False
+        self.intro = None
+        self.outro = None
+        self.intro_skipped = False
 
     def onAVStarted(self):
         raw = get_property(PLAYBACK_META_PROP)
         if not raw:
             self.meta = None
+            self.intro = None
+            self.outro = None
+            self.intro_skipped = False
             return
         try:
             self.meta = json.loads(raw)
         except ValueError:
             self.meta = None
+            self.intro = None
+            self.outro = None
+            self.intro_skipped = False
             return
 
         clear_property(PLAYBACK_META_PROP)
@@ -36,7 +55,14 @@ class LiberatorPlayer(xbmc.Player):
         self.current_time = 0.0
         self.nextep_prompted = False
         self.marked_watched = False
+        self.intro = _parse_segment(self.meta.get('intro'))
+        self.outro = _parse_segment(self.meta.get('outro'))
+        self.intro_skipped = False
         logger('PlayerService', f'Playback started: {self.meta.get("title")}')
+        if self.intro:
+            logger('PlayerService', f'Intro timestamps detected: {self.intro}')
+        if self.outro:
+            logger('PlayerService', f'Outro timestamps detected: {self.outro}')
 
         if not self.meta.get('start_from_beginning'):
             resume = float(self.meta.get('resume_point') or 0)
@@ -62,6 +88,29 @@ class LiberatorPlayer(xbmc.Player):
 
             remaining = self.total_time - self.current_time
             pct = (self.current_time / self.total_time) * 100.0
+
+            if (
+                self.meta.get('media_type') == 'episode'
+                and not self.intro_skipped
+                and self.intro
+                and skip_intro()
+            ):
+                try:
+                    intro_start = float(self.intro.get('start_sec', self.intro.get('start', 0)) or 0)
+                    intro_end = float(self.intro.get('end_sec', self.intro.get('end', 0)) or 0)
+                    if intro_end > intro_start and intro_end > 0 and intro_end < self.total_time:
+                        if self.current_time >= intro_end:
+                            self.intro_skipped = True
+                        elif self.current_time >= intro_start:
+                            logger(
+                                'PlayerService',
+                                f'Skipping intro: seeking from {self.current_time:.1f}s to {intro_end:.1f}s',
+                            )
+                            self.seekTime(intro_end)
+                            self.intro_skipped = True
+                            notification('Skipped Intro', 3000)
+                except Exception as exc:
+                    logger('PlayerService', f'Error skipping intro: {exc}')
 
             if pct >= 90.0 and not self.marked_watched:
                 self._sync_watched(100.0)
@@ -112,6 +161,9 @@ class LiberatorPlayer(xbmc.Player):
                 self._sync_watched(pct)
         finally:
             self.meta = None
+            self.intro = None
+            self.outro = None
+            self.intro_skipped = False
 
     def _sync_watched(self, percent):
         if not self.meta:

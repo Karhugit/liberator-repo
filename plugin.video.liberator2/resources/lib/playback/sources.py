@@ -140,6 +140,8 @@ def _build_meta(client, media_type, tmdb_id, params):
                         'genres': anime_data.get('genres', []),
                         'resume_point': 0,
                         'next_episode': None,
+                        'intro': matched_ep.get('intro'),
+                        'outro': matched_ep.get('outro'),
                     })
                     return meta
             except OracClientError as exc:
@@ -192,6 +194,8 @@ def _build_meta(client, media_type, tmdb_id, params):
             'genres': data.get('genres', []),
             'resume_point': ep_data.get('percent_watched') or ep_data.get('resume_point') or ep_data.get('progress') or 0,
             'next_episode': next_ep,
+            'intro': ep_data.get('intro'),
+            'outro': ep_data.get('outro'),
         })
     return meta
 
