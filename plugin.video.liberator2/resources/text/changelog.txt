@@ -1,3 +1,7 @@
+[COLOR dodgerblue][B]Version 0.1.14[/B][/COLOR]
+- Extended External Indexes (TMDb Discover) from 100 to 300 items per page and added a Next Page folder to browse subsequent 300-item batches (respecting the Hide Next Page on Widgets setting)
+- Added Release Filter (Exclude Unreleased, plus Digital / Streaming / Physical Only for movies) and default minimum vote counts (50 for movies, 25 for TV shows, with a 0 / No minimum option) in the External Index Builder
+
 [COLOR dodgerblue][B]Version 0.1.13[/B][/COLOR]
 - Wired up Auto-Skip Intros (Playback -> Auto-Skip Intros / orac.skip_intro and Orac Client Profiles): passed Orac IntroDB intro/outro segment timestamps into episode playback metadata and added one-shot intro seeking with "Skipped Intro" notification (and resume-past-intro guard) in the background player service
 

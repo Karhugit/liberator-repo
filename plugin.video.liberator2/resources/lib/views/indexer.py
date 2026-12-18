@@ -2,6 +2,7 @@
 import json
 import random
 from core.kodi import (
+    NEXTPAGE_ICON,
     add_dir,
     add_items,
     build_url,
@@ -10,13 +11,14 @@ from core.kodi import (
     end_directory,
     external,
     logger,
+    make_dir_item,
     notification,
     set_category,
     set_content,
     set_sort_method,
     set_view_mode,
 )
-from core.settings import nextep_include_unaired, nextep_include_watchlists
+from core.settings import nextep_include_unaired, nextep_include_watchlists, widget_hide_next_page
 from orac.client import OracClientError, get_orac_client
 from orac.infotagger import build_episode_item, build_movie_item, build_tvshow_item
 
@@ -245,17 +247,34 @@ def external_discover(handle, params):
     media_type = params.get('media_type', 'movie')
     name = params.get('name', '')
     is_random = params.get('is_random') == 'true'
+    try:
+        page = max(1, int(params.get('page', 1) or 1))
+    except (TypeError, ValueError):
+        page = 1
     if not name:
         end_directory(handle, cache_to_disc=False)
         return
 
     try:
         client = get_orac_client()
-        rows = (client.discover_tvshow({'name': name}) if media_type == 'tvshow' else client.discover_movie({'name': name})) or []
+        req = {'name': name, 'page': page, 'limit': 300, 'paginated': 'true'}
+        resp = (client.discover_tvshow(req) if media_type == 'tvshow' else client.discover_movie(req)) or []
     except OracClientError as exc:
         notification(str(exc))
         end_directory(handle, cache_to_disc=False)
         return
+
+    if isinstance(resp, dict):
+        rows = resp.get('results') or []
+        has_next = bool(resp.get('has_next'))
+        try:
+            total_pages = int(resp.get('total_pages') or page)
+        except (TypeError, ValueError):
+            total_pages = page
+    else:
+        rows = resp if isinstance(resp, list) else []
+        has_next = False
+        total_pages = page
 
     if is_random and isinstance(rows, list) and len(rows) > 1:
         random.shuffle(rows)
@@ -267,10 +286,26 @@ def external_discover(handle, params):
         if built:
             kodi_items.append(built)
 
+    if has_next and not (is_ext and widget_hide_next_page()):
+        next_page = page + 1
+        label = f'Next Page ({next_page} of {total_pages}) >>' if total_pages > page else f'Next Page ({next_page}) >>'
+        kodi_items.append(make_dir_item(
+            {
+                'mode': 'indexer.external_discover',
+                'media_type': media_type,
+                'name': name,
+                'is_random': 'true' if is_random else 'false',
+                'page': str(next_page),
+            },
+            label,
+            icon=NEXTPAGE_ICON,
+            is_folder=True,
+        ))
+
     add_items(handle, kodi_items)
     content = 'tvshows' if media_type == 'tvshow' else 'movies'
     set_content(handle, content)
-    set_category(handle, name)
+    set_category(handle, f'{name} (Page {page})' if page > 1 else name)
     set_sort_method(handle, 'none')
     end_directory(handle, cache_to_disc=False)
     set_view_mode(f'view.{content}', content, is_ext)

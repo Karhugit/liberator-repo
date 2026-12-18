@@ -40,6 +40,18 @@ MOVIE_CERTIFICATIONS = [
     {'name': 'NR', 'id': 'NR'},
 ]
 
+MOVIE_RELEASE_FILTERS = [
+    {'name': 'Exclude Unreleased', 'id': 'exclude_unreleased'},
+    {'name': 'Digital / Streaming / Physical Only', 'id': 'digital_only'},
+]
+
+TV_RELEASE_FILTERS = [
+    {'name': 'Exclude Unreleased', 'id': 'exclude_unreleased'},
+]
+
+DEFAULT_MOVIE_MIN_VOTES = '50'
+DEFAULT_TV_MIN_VOTES = '25'
+
 LANGUAGES = [
     {'name': 'Arabic', 'id': 'ar'}, {'name': 'Bosnian', 'id': 'bs'},
     {'name': 'Bulgarian', 'id': 'bg'}, {'name': 'Chinese', 'id': 'zh'},
@@ -387,6 +399,13 @@ DISCOVER_ITEMS_SHARED = {
         'name_format': '{} votes',
         'icon': 'trending',
     },
+    'release_filter': {
+        'label': 'Release Filter',
+        'filter_key': 'release_filter',
+        'action': 'release_filter',
+        'name_format': '{}',
+        'icon': 'discover',
+    },
     'with_sort': {
         'label': 'Sort By',
         'filter_key': 'sort_by',
@@ -514,6 +533,10 @@ class ExternalIndexerDialog(BaseDialog):
             return 'True' if str(raw_value).lower() == 'true' else ''
         if key == 'add_to_library':
             return 'True' if str(raw_value).lower() in ('true', '1') else ''
+        if key == 'release_filter':
+            return self._lookup_display_names(raw_value, MOVIE_RELEASE_FILTERS, '|')
+        if key == 'with_rating_votes' and str(raw_value).strip() == '0':
+            return '0 (No minimum)'
         return str(raw_value)
 
     def _init_attributes(self, parameters, add_to_library=False):
@@ -522,6 +545,11 @@ class ExternalIndexerDialog(BaseDialog):
             self._display[key] = ''
 
         if not self.is_edit:
+            default_votes = DEFAULT_MOVIE_MIN_VOTES if self.media_type == 'movie' else DEFAULT_TV_MIN_VOTES
+            self._values['with_rating_votes'] = default_votes
+            self._display['with_rating_votes'] = default_votes
+            self._values['release_filter'] = 'exclude_unreleased'
+            self._display['release_filter'] = 'Exclude Unreleased'
             self._update_status()
             return
 
@@ -761,11 +789,23 @@ class ExternalIndexerDialog(BaseDialog):
         self._set_filter(key, picked['id'], picked['name'], list_item)
 
     def _pick_votes(self, key, chosen, list_item):
-        votes = [{'name': '1', 'id': '1'}] + [{'name': str(i), 'id': str(i)} for i in range(50, 1001, 50)]
+        votes = (
+            [{'name': '0 (No minimum)', 'id': '0'}, {'name': '10', 'id': '10'}, {'name': '25', 'id': '25'}]
+            + [{'name': str(i), 'id': str(i)} for i in range(50, 1001, 50)]
+            + [{'name': '1500', 'id': '1500'}, {'name': '2000', 'id': '2000'}]
+        )
         idx = dialog_select(chosen['label'], [v['name'] for v in votes])
         if idx < 0:
             return
         picked = votes[idx]
+        self._set_filter(key, picked['id'], picked['name'], list_item)
+
+    def _pick_release_filter(self, key, chosen, list_item):
+        options = MOVIE_RELEASE_FILTERS if self.media_type == 'movie' else TV_RELEASE_FILTERS
+        idx = dialog_select(chosen['label'], [opt['name'] for opt in options])
+        if idx < 0:
+            return
+        picked = options[idx]
         self._set_filter(key, picked['id'], picked['name'], list_item)
 
     def _pick_sort(self, key, chosen, list_item):
