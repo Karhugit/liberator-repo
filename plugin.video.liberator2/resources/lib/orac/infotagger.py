@@ -349,11 +349,16 @@ def build_season_item(meta, show_meta, local_only=False):
 
     watch_action = 'mark_as_unwatched' if is_watched else 'mark_as_watched'
     watch_label = 'Mark Unwatched' if is_watched else 'Mark Watched'
-    li.addContextMenuItems([
+    cm = [
         (f'[B]{watch_label}[/B]', RUN_PLUGIN % build_url({
             'mode': 'watched.season', 'action': watch_action, 'tmdb_id': tmdb_id, 'season': season_num
         }))
-    ])
+    ]
+    if tmdb_id:
+        cm.append(('[B]Drop Show[/B]', RUN_PLUGIN % build_url({
+            'mode': 'watched.drop_tvshow', 'tmdb_id': tmdb_id, 'title': show_title or 'this show'
+        })))
+    li.addContextMenuItems(cm)
     return url, li, True
 
 
@@ -445,6 +450,10 @@ def build_episode_item(meta, show_meta=None, include_show_prefix=False):
     if include_show_prefix and tmdb_id:
         cm.append(('[B]Browse Show[/B]', CONTAINER_UPDATE % build_url({
             'mode': 'tv.seasons', 'tmdb_id': tmdb_id, 'title': show_title
+        })))
+    if tmdb_id:
+        cm.append(('[B]Drop Show[/B]', RUN_PLUGIN % build_url({
+            'mode': 'watched.drop_tvshow', 'tmdb_id': tmdb_id, 'title': show_title or 'this show'
         })))
     li.addContextMenuItems(cm)
     return url, li, False

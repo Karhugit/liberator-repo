@@ -220,8 +220,15 @@ class Navigator:
         self._add({'mode': 'navigator.view_modes'}, 'Set View Modes', icon='settings')
         self._add({'mode': 'navigator.test_orac'}, 'Test Orac Connection', icon='settings', is_folder=False)
         self._add({'mode': 'lists.force_sync'}, 'Force Orac Resync', icon='settings', is_folder=False)
-        self._add({'mode': 'navigator.changelog'}, 'View Changelog', icon='lists', is_folder=False)
+        self._add({'mode': 'navigator.changelog_utils'}, 'Changelog & Log Utils', icon='lists')
         self._finish('Tools & Settings')
+
+    def changelog_utils(self):
+        self._add({'mode': 'navigator.changelog'}, 'Changelog', icon='lists', is_folder=False)
+        self._add({'mode': 'log_utils.view_log', 'old': 'false'}, 'Kodi Log Viewer', icon='lists', is_folder=False)
+        self._add({'mode': 'log_utils.view_log', 'old': 'true'}, 'Kodi Log Viewer (Old)', icon='lists', is_folder=False)
+        self._add({'mode': 'log_utils.upload_log'}, 'Upload Kodi Log to Pastebin', icon='lists', is_folder=False)
+        self._finish('Changelog & Log Utils')
 
 
 def profile_menu(handle, params):
@@ -381,13 +388,7 @@ def save_view(handle, params):
 
 def view_changelog(handle, params):
     import os
-    import xbmcgui
+    from views.log_utils import show_text
 
     path = os.path.join(ADDON_PATH, 'resources', 'text', 'changelog.txt')
-    try:
-        with open(path, 'r', encoding='utf-8') as fh:
-            text = fh.read()
-    except OSError:
-        notification('Changelog not found.')
-        return
-    xbmcgui.Dialog().textviewer('Liberator 2 Changelog', text)
+    show_text('Liberator 2 Changelog', file_path=path, font_size='large', kodi_log=False)

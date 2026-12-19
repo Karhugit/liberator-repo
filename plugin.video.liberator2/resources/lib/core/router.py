@@ -19,9 +19,15 @@ ROUTES = {
     'navigator.open_settings': ('views.navigator', 'open_addon_settings'),
     'navigator.test_orac': ('views.navigator', 'test_orac_connection'),
     'navigator.changelog': ('views.navigator', 'view_changelog'),
+    'navigator.changelog_utils': ('views.navigator', 'Navigator.changelog_utils'),
     'navigator.view_modes': ('views.navigator', 'view_modes'),
     'navigator.save_view': ('views.navigator', 'save_view'),
     'navigator.set_ep_title_format': ('views.navigator', 'set_ep_title_format'),
+
+    # Changelog & Log Utilities
+    'log_utils.show_text': ('views.log_utils', 'view_text'),
+    'log_utils.view_log': ('views.log_utils', 'view_kodi_log'),
+    'log_utils.upload_log': ('views.log_utils', 'upload_logfile'),
 
     # Settings Profiles (Read-Only Orac Sync)
     'profiles.select': ('core.profiles', 'select_profile'),
