@@ -1,0 +1,383 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+    <controls>
+        <!-- Dim Background -->
+        <control type="image">
+            <left>0</left>
+            <top>0</top>
+            <width>1920</width>
+            <height>1080</height>
+            <texture colordiffuse="FF000000">liberator_common/white.png</texture>
+            <animation effect="fade" end="80" time="120">WindowOpen</animation>
+        </control>
+
+        <!-- Main Window -->
+        <control type="group">
+            <top>92</top>
+            <left>92</left>
+            <animation effect="fade" end="100" time="200">WindowOpen</animation>
+
+            <!-- Border & Panel -->
+            <control type="image">
+                <left>-2</left>
+                <top>-2</top>
+                <width>1736</width>
+                <height>907</height>
+                <texture colordiffuse="FFCCCCCC" border="30">liberator_common/circle.png</texture>
+            </control>
+            <control type="image">
+                <width>1732</width>
+                <height>903</height>
+                <texture colordiffuse="FF1F2020" border="30">liberator_common/circle.png</texture>
+            </control>
+
+            <!-- Header Logo -->
+            <control type="image">
+                <left>18</left>
+                <top>14</top>
+                <width>40</width>
+                <height>40</height>
+                <aspectratio aligny="top">keep</aspectratio>
+                <texture colordiffuse="FFCCCCCC">liberator_common/liberator.png</texture>
+            </control>
+
+            <!-- Header Title -->
+            <control type="label">
+                <left>70</left>
+                <top>14</top>
+                <width>520</width>
+                <height>38</height>
+                <font>font12</font>
+                <textcolor>FFCCCCCC</textcolor>
+                <shadowcolor>FF000000</shadowcolor>
+                <align>left</align>
+                <aligny>center</aligny>
+                <label>[UPPERCASE][B]ORAC DOWNLOAD MONITOR[/B][/UPPERCASE]</label>
+            </control>
+
+            <!-- Live Summary Line -->
+            <control type="label">
+                <left>600</left>
+                <top>12</top>
+                <width>1110</width>
+                <height>24</height>
+                <font>font10</font>
+                <textcolor>FF4ADE80</textcolor>
+                <align>right</align>
+                <aligny>center</aligny>
+                <label>$INFO[Window.Property(summary_line)]</label>
+            </control>
+
+            <!-- Connection Status / Last Updated -->
+            <control type="label">
+                <left>600</left>
+                <top>36</top>
+                <width>1110</width>
+                <height>20</height>
+                <font>font10</font>
+                <textcolor>FF999999</textcolor>
+                <align>right</align>
+                <aligny>center</aligny>
+                <label>$INFO[Window.Property(conn_status)]</label>
+            </control>
+
+            <!-- Header Divider -->
+            <control type="image">
+                <left>20</left>
+                <top>64</top>
+                <width>1692</width>
+                <height>1</height>
+                <texture colordiffuse="33CCCCCC">liberator_common/white.png</texture>
+            </control>
+
+            <!-- Download Jobs List -->
+            <control type="list" id="2000">
+                <pagecontrol>60</pagecontrol>
+                <left>20</left>
+                <top>75</top>
+                <width>1310</width>
+                <height>640</height>
+                <onup>2000</onup>
+                <ondown>2000</ondown>
+                <onleft>10</onleft>
+                <onright>60</onright>
+                <scrolltime tween="sine">180</scrolltime>
+                <orientation>vertical</orientation>
+
+                <itemlayout height="80" width="1310">
+                    <control type="image">
+                        <left>0</left>
+                        <top>2</top>
+                        <width>1310</width>
+                        <height>74</height>
+                        <texture colordiffuse="18FFFFFF">liberator_common/white.png</texture>
+                    </control>
+                    <control type="label">
+                        <left>18</left>
+                        <top>10</top>
+                        <width>970</width>
+                        <height>28</height>
+                        <font>font12</font>
+                        <textcolor>FFEEEEEE</textcolor>
+                        <align>left</align>
+                        <aligny>center</aligny>
+                        <label>$INFO[ListItem.Property(title_line)]</label>
+                    </control>
+                    <control type="label">
+                        <left>995</left>
+                        <top>10</top>
+                        <width>295</width>
+                        <height>28</height>
+                        <font>font12</font>
+                        <textcolor>FFCCCCCC</textcolor>
+                        <align>right</align>
+                        <aligny>center</aligny>
+                        <label>[COLOR $INFO[ListItem.Property(status_color)]][B]$INFO[ListItem.Property(status_label)][/B][/COLOR]</label>
+                    </control>
+                    <control type="label">
+                        <left>18</left>
+                        <top>42</top>
+                        <width>790</width>
+                        <height>24</height>
+                        <font>font10</font>
+                        <textcolor>FFCCCCCC</textcolor>
+                        <align>left</align>
+                        <aligny>center</aligny>
+                        <label>$INFO[ListItem.Property(progress_line)]</label>
+                    </control>
+                    <control type="label">
+                        <left>820</left>
+                        <top>42</top>
+                        <width>470</width>
+                        <height>24</height>
+                        <font>font10</font>
+                        <textcolor>FFAAAAAA</textcolor>
+                        <align>right</align>
+                        <aligny>center</aligny>
+                        <label>$INFO[ListItem.Property(speed_line)]</label>
+                    </control>
+                </itemlayout>
+
+                <focusedlayout height="80" width="1310">
+                    <control type="image">
+                        <animation effect="fade" start="100" end="45" time="0" condition="!Control.HasFocus(2000)">Conditional</animation>
+                        <left>0</left>
+                        <top>2</top>
+                        <width>1310</width>
+                        <height>74</height>
+                        <texture colordiffuse="FFCCCCCC" border="20">liberator_common/circle.png</texture>
+                    </control>
+                    <control type="label">
+                        <left>18</left>
+                        <top>10</top>
+                        <width>970</width>
+                        <height>28</height>
+                        <font>font12</font>
+                        <textcolor>FF1F2020</textcolor>
+                        <align>left</align>
+                        <aligny>center</aligny>
+                        <scroll>Control.HasFocus(2000)</scroll>
+                        <label>[B]$INFO[ListItem.Property(title_line)][/B]</label>
+                    </control>
+                    <control type="label">
+                        <left>995</left>
+                        <top>10</top>
+                        <width>295</width>
+                        <height>28</height>
+                        <font>font12</font>
+                        <textcolor>FF1F2020</textcolor>
+                        <align>right</align>
+                        <aligny>center</aligny>
+                        <label>[COLOR $INFO[ListItem.Property(status_color)]][B]$INFO[ListItem.Property(status_label)][/B][/COLOR]</label>
+                    </control>
+                    <control type="label">
+                        <left>18</left>
+                        <top>42</top>
+                        <width>790</width>
+                        <height>24</height>
+                        <font>font10</font>
+                        <textcolor>FF333333</textcolor>
+                        <align>left</align>
+                        <aligny>center</aligny>
+                        <label>$INFO[ListItem.Property(progress_line)]</label>
+                    </control>
+                    <control type="label">
+                        <left>820</left>
+                        <top>42</top>
+                        <width>470</width>
+                        <height>24</height>
+                        <font>font10</font>
+                        <textcolor>FF333333</textcolor>
+                        <align>right</align>
+                        <aligny>center</aligny>
+                        <label>$INFO[ListItem.Property(speed_line)]</label>
+                    </control>
+                </focusedlayout>
+            </control>
+
+            <!-- Empty State Message -->
+            <control type="label">
+                <left>20</left>
+                <top>320</top>
+                <width>1310</width>
+                <height>80</height>
+                <font>font12</font>
+                <textcolor>FF888888</textcolor>
+                <align>center</align>
+                <aligny>center</aligny>
+                <label>$INFO[Window.Property(empty_message)]</label>
+                <visible>!String.IsEqual(Window.Property(has_items),true)</visible>
+            </control>
+
+            <!-- Scrollbar -->
+            <control type="scrollbar" id="60">
+                <left>1340</left>
+                <top>75</top>
+                <width>10</width>
+                <height>640</height>
+                <onleft>2000</onleft>
+                <onright>10</onright>
+                <texturesliderbackground colordiffuse="FF1F2020">liberator_common/white.png</texturesliderbackground>
+                <texturesliderbar colordiffuse="FF555556">liberator_common/white.png</texturesliderbar>
+                <texturesliderbarfocus colordiffuse="FFCCCCCC">liberator_common/white.png</texturesliderbarfocus>
+                <showonepage>false</showonepage>
+                <orientation>vertical</orientation>
+            </control>
+
+            <!-- Right-Hand Action Buttons -->
+            <control type="group">
+                <left>1370</left>
+                <top>75</top>
+
+                <control type="button" id="10">
+                    <description>Refresh</description>
+                    <top>0</top>
+                    <width>340</width>
+                    <height>75</height>
+                    <onup>13</onup>
+                    <ondown>11</ondown>
+                    <onleft>60</onleft>
+                    <onright>2000</onright>
+                    <label>Refresh</label>
+                    <font>font12</font>
+                    <textcolor>FFCCCCCC</textcolor>
+                    <focusedcolor>FF1F2020</focusedcolor>
+                    <texturefocus colordiffuse="FFCCCCCC" border="30">liberator_common/circle.png</texturefocus>
+                    <texturenofocus colordiffuse="FF4a4347" border="30">liberator_common/circle.png</texturenofocus>
+                    <align>center</align>
+                    <aligny>center</aligny>
+                </control>
+
+                <control type="button" id="11">
+                    <description>Clear Finished</description>
+                    <top>90</top>
+                    <width>340</width>
+                    <height>75</height>
+                    <onup>10</onup>
+                    <ondown>12</ondown>
+                    <onleft>60</onleft>
+                    <onright>2000</onright>
+                    <label>Clear Finished</label>
+                    <font>font12</font>
+                    <textcolor>FFCCCCCC</textcolor>
+                    <focusedcolor>FF1F2020</focusedcolor>
+                    <texturefocus colordiffuse="FFCCCCCC" border="30">liberator_common/circle.png</texturefocus>
+                    <texturenofocus colordiffuse="FF4a4347" border="30">liberator_common/circle.png</texturenofocus>
+                    <align>center</align>
+                    <aligny>center</aligny>
+                </control>
+
+                <control type="button" id="12">
+                    <description>Run Prefetch</description>
+                    <top>180</top>
+                    <width>340</width>
+                    <height>75</height>
+                    <onup>11</onup>
+                    <ondown>13</ondown>
+                    <onleft>60</onleft>
+                    <onright>2000</onright>
+                    <label>Run Prefetch</label>
+                    <font>font12</font>
+                    <textcolor>FFCCCCCC</textcolor>
+                    <focusedcolor>FF1F2020</focusedcolor>
+                    <texturefocus colordiffuse="FFCCCCCC" border="30">liberator_common/circle.png</texturefocus>
+                    <texturenofocus colordiffuse="FF4a4347" border="30">liberator_common/circle.png</texturenofocus>
+                    <align>center</align>
+                    <aligny>center</aligny>
+                </control>
+
+                <control type="button" id="13">
+                    <description>Close</description>
+                    <top>270</top>
+                    <width>340</width>
+                    <height>75</height>
+                    <onup>12</onup>
+                    <ondown>10</ondown>
+                    <onleft>60</onleft>
+                    <onright>2000</onright>
+                    <label>Close</label>
+                    <font>font12</font>
+                    <textcolor>FFCCCCCC</textcolor>
+                    <focusedcolor>FF1F2020</focusedcolor>
+                    <texturefocus colordiffuse="FFCCCCCC" border="30">liberator_common/circle.png</texturefocus>
+                    <texturenofocus colordiffuse="FF4a4347" border="30">liberator_common/circle.png</texturenofocus>
+                    <align>center</align>
+                    <aligny>center</aligny>
+                </control>
+            </control>
+
+            <!-- Bottom Info Footer -->
+            <control type="group">
+                <left>20</left>
+                <top>735</top>
+                <control type="image">
+                    <left>-2</left>
+                    <top>-2</top>
+                    <width>1696</width>
+                    <height>149</height>
+                    <texture colordiffuse="44CCCCCC" border="20">liberator_common/circle.png</texture>
+                </control>
+                <control type="image">
+                    <width>1692</width>
+                    <height>145</height>
+                    <texture colordiffuse="FF181919" border="20">liberator_common/circle.png</texture>
+                </control>
+                <control type="label">
+                    <left>24</left>
+                    <top>18</top>
+                    <width>1644</width>
+                    <height>30</height>
+                    <font>font12</font>
+                    <textcolor>FFDDDDDD</textcolor>
+                    <align>left</align>
+                    <aligny>center</aligny>
+                    <scroll>true</scroll>
+                    <label>$INFO[Container(2000).ListItem.Property(detail_line1)]</label>
+                </control>
+                <control type="label">
+                    <left>24</left>
+                    <top>56</top>
+                    <width>1644</width>
+                    <height>26</height>
+                    <font>font10</font>
+                    <textcolor>FFAAAAAA</textcolor>
+                    <align>left</align>
+                    <aligny>center</aligny>
+                    <scroll>true</scroll>
+                    <label>$INFO[Container(2000).ListItem.Property(detail_line2)]</label>
+                </control>
+                <control type="label">
+                    <left>24</left>
+                    <top>102</top>
+                    <width>1644</width>
+                    <height>26</height>
+                    <font>font10</font>
+                    <textcolor>FF777777</textcolor>
+                    <align>center</align>
+                    <aligny>center</aligny>
+                    <label>OK / Context: Job Actions   •   Left / Right: Buttons   •   Back: Close</label>
+                </control>
+            </control>
+        </control>
+    </controls>
+</window>

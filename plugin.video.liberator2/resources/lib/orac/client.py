@@ -21,15 +21,19 @@ class OracClient:
         self.timeout = timeout
         self.session = requests.Session()
 
-    def _request(self, method, endpoint, params=None, json_body=None):
+    def _request(self, method, endpoint, params=None, json_body=None, timeout=None):
         url = f'{self.base_url}/{endpoint.lstrip("/")}'
         logger('OracClient', f'{method} {url} params={params}')
         try:
             resp = self.session.request(
-                method, url, params=params, json=json_body, timeout=self.timeout
+                method,
+                url,
+                params=params,
+                json=json_body,
+                timeout=timeout if timeout is not None else self.timeout,
             )
             resp.raise_for_status()
-            if method in ('PUT', 'POST') and not resp.content:
+            if method in ('PUT', 'POST', 'DELETE') and not resp.content:
                 return {'status': 'ok'}
             return resp.json()
         except requests.exceptions.RequestException as exc:
@@ -39,14 +43,17 @@ class OracClient:
             logger('OracClient', f'JSON decode error on {url}: {exc}')
             raise OracClientError(f'Invalid JSON from Orac: {exc}') from exc
 
-    def get(self, endpoint, params=None):
-        return self._request('GET', endpoint, params=params)
+    def get(self, endpoint, params=None, timeout=None):
+        return self._request('GET', endpoint, params=params, timeout=timeout)
 
-    def post(self, endpoint, params=None, json_body=None):
-        return self._request('POST', endpoint, params=params, json_body=json_body)
+    def post(self, endpoint, params=None, json_body=None, timeout=None):
+        return self._request('POST', endpoint, params=params, json_body=json_body, timeout=timeout)
 
-    def put(self, endpoint, params=None, json_body=None):
-        return self._request('PUT', endpoint, params=params, json_body=json_body)
+    def put(self, endpoint, params=None, json_body=None, timeout=None):
+        return self._request('PUT', endpoint, params=params, json_body=json_body, timeout=timeout)
+
+    def delete(self, endpoint, params=None, timeout=None):
+        return self._request('DELETE', endpoint, params=params, timeout=timeout)
 
     # --- Lists & Library ---
     def get_lists(self, params=None):
@@ -303,6 +310,34 @@ class OracClient:
     def get_client_profile(self, name, since_rev=None):
         params = {'since_rev': str(since_rev)} if since_rev is not None else None
         return self.get(f'api/client_profiles/{quote(str(name), safe="")}', params=params)
+
+    # --- Download Monitor & Prefetch ---
+    def get_downloads(self, timeout=5):
+        return self.get('api/downloads', timeout=timeout)
+
+    def pause_download(self, job_id):
+        return self.post(f'api/downloads/{quote(str(job_id), safe="")}/pause')
+
+    def resume_download(self, job_id):
+        return self.post(f'api/downloads/{quote(str(job_id), safe="")}/resume')
+
+    def cancel_download(self, job_id):
+        return self.post(f'api/downloads/{quote(str(job_id), safe="")}/cancel')
+
+    def retry_download(self, job_id):
+        return self.post(f'api/downloads/{quote(str(job_id), safe="")}/retry')
+
+    def delete_download(self, job_id, delete_file=False):
+        return self.delete(
+            f'api/downloads/{quote(str(job_id), safe="")}',
+            params={'delete_file': 'true' if delete_file else 'false'},
+        )
+
+    def clear_downloads(self):
+        return self.post('api/downloads/clear')
+
+    def run_prefetch(self):
+        return self.post('api/prefetch/run')
 
 
 _CLIENT_CACHE = {'url': None, 'client': None}

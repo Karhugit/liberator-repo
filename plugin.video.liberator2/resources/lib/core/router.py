@@ -59,6 +59,7 @@ ROUTES = {
     # Windows
     'windows.extras': ('windows.extras', 'open_extras'),
     'windows.people': ('windows.people', 'open_person'),
+    'downloads.monitor': ('windows.download_monitor', 'open_download_monitor'),
 
     # TV Shows, Seasons, Episodes
     'tv.seasons': ('views.tv', 'seasons'),

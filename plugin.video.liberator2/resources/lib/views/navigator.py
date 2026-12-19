@@ -216,6 +216,7 @@ class Navigator:
         else:
             prof_label = 'Settings Profile: [B]Local Settings[/B]'
         self._add({'mode': 'profiles.menu'}, prof_label, icon='settings', is_folder=False)
+        self._add({'mode': 'downloads.monitor'}, 'Download Monitor', icon='downloads', is_folder=False)
         self._add({'mode': 'navigator.view_modes'}, 'Set View Modes', icon='settings')
         self._add({'mode': 'navigator.test_orac'}, 'Test Orac Connection', icon='settings', is_folder=False)
         self._add({'mode': 'lists.force_sync'}, 'Force Orac Resync', icon='settings', is_folder=False)

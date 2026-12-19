@@ -1,3 +1,6 @@
+[COLOR dodgerblue][B]Version 0.1.15[/B][/COLOR]
+- Added a live-polling Download Monitor dialog under Tools & Settings (Tools & Settings -> Download Monitor) showing active/queued/completed counts, total speed, per-job progress bars, transferred size, speed/ETA, release details, adaptive 2s/8s flicker-free in-place polling, per-job actions (Pause, Resume, Cancel, Retry, Remove, Delete Local File), and Clear Finished / Run Prefetch buttons
+
 [COLOR dodgerblue][B]Version 0.1.14[/B][/COLOR]
 - Extended External Indexes (TMDb Discover) from 100 to 300 items per page and added a Next Page folder to browse subsequent 300-item batches (respecting the Hide Next Page on Widgets setting)
 - Added Release Filter (Exclude Unreleased, plus Digital / Streaming / Physical Only for movies) and default minimum vote counts (50 for movies, 25 for TV shows, with a 0 / No minimum option) in the External Index Builder
