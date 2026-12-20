@@ -1,3 +1,7 @@
+[COLOR dodgerblue][B]Version 0.1.17[/B][/COLOR]
+- Fixed Home Screen widget refresh after marking movies/seasons/episodes/shows watched or unwatched, dropping shows, updating tags, adding/removing items from lists, or finishing playback by triggering Kodi's video library refresh (`UpdateLibrary(video,special://skin/foo)`) alongside container refresh inside the addon
+- Added a dedicated External Lists section in Lists Manager (both directory view and interactive dialog) displaying all Movie and TV Show external indexes with `[Movie]` / `[TV Show]` labels, Add/Remove from Library toggling, and fixed `user=External Index` routing when opening external lists
+
 [COLOR dodgerblue][B]Version 0.1.16[/B][/COLOR]
 - Fixed playback progress and watched sync in the background player service: added periodic 5% progress updates, pause sync, resume watermark initialization, missed-stop callback fallback, and fixed the startup race where poll_progress() consumed PLAYBACK_META_PROP before onAVStarted() fired
 - Added Changelog & Log Utils under Tools & Settings (Changelog, Kodi Log Viewer, Kodi Log Viewer (Old) with Full Log / Errors Only filtering and colorized Kodi 20/21 log output, and Upload Kodi Log to Pastebin with clipboard copy and >950 KB tail truncation)

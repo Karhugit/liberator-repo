@@ -15,6 +15,7 @@ from core.kodi import (
     make_dir_item,
     notification,
     paginate_list,
+    refresh_widgets,
     set_category,
     set_content,
     set_sort_method,
@@ -119,7 +120,7 @@ def get_lists(handle, params):
                 'list_type': entry_list_type,
                 'list_name': name,
                 'item_type': entry_type,
-                'user': owner,
+                'user': 'External Index' if _is_external_index(entry) else owner,
                 'slug': slug,
                 'list_id': entry.get('list_id', ''),
                 'source': source,
@@ -267,13 +268,22 @@ def _norm_user(user):
     return (user or '').lower().replace(' ', '_')
 
 
+def _is_external_index(entry):
+    return (
+        _norm_user(entry.get('user')) == 'external_index'
+        or str(entry.get('list_id') or '').startswith('tmdb:index:')
+    )
+
+
 def _filter_lists_by_section(lists_data, section):
+    if section == 'external_indexes':
+        return [item for item in lists_data if _is_external_index(item)]
     if section == 'my_lists':
         return [
             item for item in lists_data
-            if (_norm_user(item.get('user')) not in ('trakt', 'tmdb', 'simkl', 'punchplay', 'orac_local')
-                and item.get('source') != 'local')
-            or _norm_user(item.get('user')) == 'external_index'
+            if _norm_user(item.get('user')) not in ('trakt', 'tmdb', 'simkl', 'punchplay', 'orac_local')
+            and item.get('source') != 'local'
+            and not _is_external_index(item)
         ]
     if section == 'orac_local':
         return [
@@ -303,15 +313,16 @@ def manager_categories(handle, params):
         is_folder=False,
     )]
     categories = [
-        ('My Lists', 'my_lists'),
-        ('Orac Local', 'orac_local'),
-        ('Trakt Lists', 'trakt'),
-        ('TMDB Lists', 'tmdb'),
+        ('My Lists', 'my_lists', 'trakt'),
+        ('Orac Local', 'orac_local', 'lists'),
+        ('External Lists', 'external_indexes', 'discover'),
+        ('Trakt Lists', 'trakt', 'trakt'),
+        ('TMDB Lists', 'tmdb', 'tmdb'),
     ]
     if has_simkl:
-        categories.append(('Simkl Lists', 'simkl'))
-    categories.append(('PunchPlay Lists', 'punchplay'))
-    for label, section in categories:
+        categories.append(('Simkl Lists', 'simkl', 'trakt'))
+    categories.append(('PunchPlay Lists', 'punchplay', 'trakt'))
+    for label, section, icon in categories:
         cm = [(
             '[B]Open in Lists Manager Dialog[/B]',
             RUN_PLUGIN % build_url({'mode': 'lists.manager_window', 'section': section, 'category_name': label}),
@@ -319,7 +330,7 @@ def manager_categories(handle, params):
         kodi_items.append(make_dir_item(
             {'mode': 'lists.manager_filtered', 'section': section, 'category_name': label},
             label,
-            icon='trakt',
+            icon=icon,
             is_folder=True,
             cm_items=cm,
         ))
@@ -342,6 +353,11 @@ def manager_filtered(handle, params):
         return
 
     lists_data = _filter_lists_by_section(lists_data, section)
+    if section == 'external_indexes':
+        lists_data = sorted(
+            lists_data,
+            key=lambda e: (0 if (e.get('item_type') or '').lower() == 'movie' else 1, (e.get('name') or '').lower()),
+        )
     current_user = trakt_user()
     kodi_items = []
 
@@ -353,12 +369,20 @@ def manager_filtered(handle, params):
         owner = entry.get('owner') or user
         source = (entry.get('source') or '').lower()
         item_type = entry.get('item_type') or params.get('item_type') or 'all'
+        is_ext = _is_external_index(entry)
         in_lib = bool(entry.get('add_to_library', False))
         color = _SOURCE_COLORS.get(source, 'FFADD8E6')
         display_name = ' '.join(w.capitalize() for w in name.split())
         item_count = entry.get('item_count', 0)
         status_tag = '[COLOR lime][In Library][/COLOR]' if in_lib else '[COLOR orange][Not in Library][/COLOR]'
-        label = f'[COLOR {color}]{display_name}[/COLOR] {status_tag} [I]({owner}) (x{item_count})[/I]'
+        type_badge = ''
+        if is_ext:
+            mt_low = str(item_type).lower()
+            if mt_low == 'movie':
+                type_badge = '[COLOR cyan][Movie][/COLOR] '
+            elif mt_low in ('tvshow', 'show', 'tv'):
+                type_badge = '[COLOR cyan][TV Show][/COLOR] '
+        label = f'[COLOR {color}]{display_name}[/COLOR] {type_badge}{status_tag} [I]({owner}) (x{item_count})[/I]'
 
         update_val = 'Remove' if in_lib else 'Add'
         toggle_label = 'Remove from Library' if in_lib else 'Add to Library'
@@ -391,13 +415,13 @@ def manager_filtered(handle, params):
                 'list_type': 'my_lists',
                 'list_name': name,
                 'item_type': item_type,
-                'user': owner,
+                'user': 'External Index' if is_ext else owner,
                 'slug': slug,
                 'list_id': list_id,
                 'source': source,
             },
             label,
-            icon=_SOURCE_ICONS.get(source, 'trakt'),
+            icon='discover' if is_ext else _SOURCE_ICONS.get(source, 'trakt'),
             is_folder=True,
             cm_items=cm,
         ))
@@ -435,7 +459,7 @@ def manager_window(handle, params):
         'list_type': 'my_lists',
         'list_name': selected.get('name', 'List'),
         'item_type': selected.get('item_type') or 'all',
-        'user': selected.get('owner') or selected.get('user', ''),
+        'user': 'External Index' if _is_external_index(selected) else (selected.get('owner') or selected.get('user', '')),
         'slug': selected.get('slug') or selected.get('name', ''),
         'list_id': selected.get('list_id', ''),
         'source': (selected.get('source') or '').lower(),
@@ -461,7 +485,7 @@ def toggle_library(handle, params):
         res = client.update_list_library_status(payload) or {}
         if res.get('status') == 'success':
             notification('Library updated')
-            container_refresh()
+            refresh_widgets()
         else:
             notification(f'Failed to update library: {res.get("message", "Unknown error")}')
     except OracClientError as exc:
@@ -526,6 +550,7 @@ def manager_choice(handle, params):
         if res.get('status') == 'success':
             verb = 'Added to' if is_add else 'Removed from'
             notification(f"{verb} '{chosen.get('name', 'list')}'")
+            refresh_widgets()
         else:
             notification(f"Failed: {res.get('message', 'Unknown error')}")
     except OracClientError as exc:

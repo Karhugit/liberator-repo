@@ -15,6 +15,7 @@ SOURCE_COLORS = {
     'imdb':       'FFFFB6C1',
     'orac_local': 'FF00FFCC',
     'local':      'FF00FFCC',
+    'external_lists': 'FF38BDF8',
 }
 COLOR_CYCLE = ('FFADD8E6', 'FF90EE90', 'FFFFFFB3', 'FFCCB0FF', 'FFFFB6C1')
 
@@ -43,17 +44,22 @@ class ListsManager(BaseDialog):
     def _populate(self):
         grouped = OrderedDict()
         for entry in self.lists:
-            src = (entry.get('source') or 'unknown').lower()
+            is_ext = (
+                str(entry.get('list_id') or '').startswith('tmdb:index:')
+                or (entry.get('user') or '').lower().replace(' ', '_') == 'external_index'
+            )
+            src = 'external_lists' if is_ext else (entry.get('source') or 'unknown').lower()
             grouped.setdefault(src, []).append(entry)
 
         items = []
         cycle_idx = [0]
         for src, entries in grouped.items():
             color = _source_color(src, cycle_idx)
+            header_label = 'EXTERNAL LISTS' if src == 'external_lists' else src.upper()
             header = self.make_listitem()
-            header.setLabel(f'[COLOR {color}][B]{src.upper()}[/B][/COLOR]')
+            header.setLabel(f'[COLOR {color}][B]{header_label}[/B][/COLOR]')
             header.setProperties({
-                'source': src.upper(),
+                'source': header_label,
                 'source_color': color,
                 'is_header': 'true',
                 'item_data': '',
@@ -62,7 +68,16 @@ class ListsManager(BaseDialog):
 
             for entry in entries:
                 name = entry.get('name') or 'Unknown'
-                owner = entry.get('owner') or entry.get('user') or ''
+                if src == 'external_lists':
+                    mt = str(entry.get('item_type') or '').lower()
+                    if mt == 'movie':
+                        owner = 'External Index • Movies'
+                    elif mt in ('tvshow', 'show', 'tv'):
+                        owner = 'External Index • TV Shows'
+                    else:
+                        owner = 'External Index'
+                else:
+                    owner = entry.get('owner') or entry.get('user') or ''
                 in_lib = bool(entry.get('add_to_library', False))
                 status = 'In Library' if in_lib else 'Not in Library'
                 status_color = 'FF00FF00' if in_lib else 'FFFF8C00'
@@ -71,7 +86,7 @@ class ListsManager(BaseDialog):
                 li.setLabel(name)
                 li.setProperties({
                     'owner': owner,
-                    'source': src.upper(),
+                    'source': header_label,
                     'source_color': color,
                     'item_count': str(entry.get('item_count', 0)),
                     'status': status,

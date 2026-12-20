@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 from core.kodi import (
     add_items,
-    container_refresh,
+    refresh_widgets,
     dialog_input,
     dialog_select,
     end_directory,
@@ -120,7 +120,7 @@ def add_tag(handle, params):
             return
         client.add_tag(media_type, tmdb_id, tag_name)
         notification(f'Added tag: {tag_name}')
-        container_refresh()
+        refresh_widgets()
     except OracClientError as exc:
         notification(f'Failed to add tag: {exc}')
 
@@ -144,6 +144,6 @@ def remove_tag(handle, params):
         tag_name = tags[idx]
         client.remove_tag(media_type, tmdb_id, tag_name)
         notification(f'Removed tag: {tag_name}')
-        container_refresh()
+        refresh_widgets()
     except OracClientError as exc:
         notification(f'Failed to remove tag: {exc}')

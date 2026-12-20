@@ -3,7 +3,7 @@ import json
 import threading
 import time
 import xbmc
-from core.kodi import clear_property, get_property, logger, notification
+from core.kodi import clear_property, get_property, kodi_refresh, logger, notification
 from core.profiles import PROFILE_APPLYING_PROP, restore_local_settings, sync_active_profile
 from core.settings import get_bool, get_int, orac_profile_enabled, orac_profile_name, skip_intro
 from orac.client import OracClientError, get_orac_client
@@ -281,11 +281,13 @@ class LiberatorPlayer(xbmc.Player):
     def _on_playback_finish(self):
         sync_pct = None
         meta_snapshot = None
+        was_marked = False
         with self._lock:
             if not self.meta:
                 return
             try:
                 meta_snapshot = dict(self.meta)
+                was_marked = self.marked_watched
                 if not self.marked_watched and self.total_time > 0 and self.current_time > 10:
                     pct = round((max(0.0, self.current_time - 5.0) / self.total_time) * 100.0, 1)
                     if pct >= 95.0:
@@ -295,6 +297,8 @@ class LiberatorPlayer(xbmc.Player):
                 self._reset_session()
         if sync_pct is not None:
             self._sync_watched(sync_pct, meta=meta_snapshot)
+        if sync_pct is not None or was_marked:
+            kodi_refresh()
 
     def _sync_watched(self, percent, meta=None):
         meta = meta or self.meta

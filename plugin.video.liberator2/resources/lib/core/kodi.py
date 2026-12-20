@@ -139,6 +139,16 @@ def container_refresh():
     xbmc.executebuiltin('Container.Refresh')
 
 
+def kodi_refresh():
+    xbmc.executebuiltin('UpdateLibrary(video,special://skin/foo)')
+
+
+def refresh_widgets():
+    kodi_refresh()
+    if not external() and not home():
+        container_refresh()
+
+
 def container_update(url):
     xbmc.executebuiltin(f'Container.Update({url})')
 

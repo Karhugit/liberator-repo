@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-from core.kodi import container_refresh, dialog_confirm, logger, notification
+from core.kodi import dialog_confirm, logger, notification, refresh_widgets
 from orac.client import OracClientError, get_orac_client
 
 
@@ -24,7 +24,7 @@ def mark_movie(handle, params):
     try:
         get_orac_client().mark_watched(req)
         if params.get('from_playback') != 'true':
-            container_refresh()
+            refresh_widgets()
     except OracClientError as exc:
         logger('Watched', f'mark_movie failed: {exc}')
         notification(f'Failed to update watched status: {exc}')
@@ -41,7 +41,7 @@ def mark_season(handle, params):
         get_orac_client().mark_watched({
             'type': 'season', 'tmdb_id': tmdb_id, 'season': season, 'percent_watched': pct
         })
-        container_refresh()
+        refresh_widgets()
     except OracClientError as exc:
         logger('Watched', f'mark_season failed: {exc}')
         notification(f'Failed to update watched status: {exc}')
@@ -63,7 +63,7 @@ def mark_episode(handle, params):
     try:
         get_orac_client().mark_watched(req)
         if params.get('from_playback') != 'true':
-            container_refresh()
+            refresh_widgets()
     except OracClientError as exc:
         logger('Watched', f'mark_episode failed: {exc}')
         notification(f'Failed to update watched status: {exc}')
@@ -76,7 +76,7 @@ def mark_tvshow(handle, params):
         get_orac_client().mark_watched({
             'type': 'tvshow', 'tmdb_id': tmdb_id, 'percent_watched': pct
         })
-        container_refresh()
+        refresh_widgets()
     except OracClientError as exc:
         logger('Watched', f'mark_tvshow failed: {exc}')
         notification(f'Failed to update watched status: {exc}')
@@ -90,7 +90,7 @@ def drop_tvshow(handle, params):
     try:
         get_orac_client().drop_tvshow({'type': 'tvshow', 'tmdb_id': tmdb_id})
         notification(f'Dropped {title}')
-        container_refresh()
+        refresh_widgets()
     except OracClientError as exc:
         logger('Watched', f'drop_tvshow failed: {exc}')
         notification(f'Failed to drop show: {exc}')
