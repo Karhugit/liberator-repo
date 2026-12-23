@@ -14,7 +14,7 @@ from core.kodi import (
     set_view_mode,
 )
 from orac.client import OracClientError, get_orac_client
-from orac.infotagger import build_movie_item
+from orac.infotagger import build_movie_item, build_tvshow_item
 
 RECS_CACHE_PROP = 'liberator2.recommendations.cache'
 
@@ -89,3 +89,70 @@ def shelf(handle, params):
     set_category(handle, name)
     end_directory(handle, cache_to_disc=not is_ext)
     set_view_mode('view.movies', 'movies', is_ext)
+
+
+def item_recommendations(handle, params):
+    media_type = (params.get('media_type') or 'movie').strip().lower()
+    tmdb_id = params.get('tmdb_id')
+    title = params.get('title') or ''
+    try:
+        page = max(1, int(params.get('page') or 1))
+    except (ValueError, TypeError):
+        page = 1
+
+    if not tmdb_id:
+        notification('Missing item ID')
+        end_directory(handle, cache_to_disc=False)
+        return
+
+    try:
+        data = get_orac_client().get_item_recommendations(
+            media_type,
+            tmdb_id,
+            page=page,
+            exclude_watched=True,
+        ) or {}
+    except OracClientError as exc:
+        logger('Recommendations', f'Error fetching item recommendations: {exc}')
+        notification(str(exc))
+        end_directory(handle, cache_to_disc=False)
+        return
+
+    items_data = data.get('items') or []
+    out_type = (data.get('media_type') or media_type).strip().lower()
+    has_more = bool(data.get('has_more'))
+
+    if not items_data:
+        notification('No unwatched recommendations found')
+        end_directory(handle, cache_to_disc=False)
+        return
+
+    is_ext = external()
+    if out_type == 'movie':
+        kodi_items = [i for i in (build_movie_item(m, is_external=is_ext) for m in items_data) if i]
+        content_type = 'movies'
+        view_key = 'view.movies'
+    else:
+        kodi_items = [i for i in (build_tvshow_item(s, is_external=is_ext) for s in items_data) if i]
+        content_type = 'tvshows'
+        view_key = 'view.tvshows'
+
+    add_items(handle, kodi_items)
+    if has_more:
+        add_dir(
+            handle,
+            {
+                'mode': 'recommendations.item',
+                'media_type': out_type,
+                'tmdb_id': str(tmdb_id),
+                'title': title,
+                'page': str(page + 1),
+            },
+            f'Next Page (Page {page + 1})',
+            icon='next_page',
+        )
+
+    set_content(handle, content_type)
+    set_category(handle, f'Recommendations: {title}' if title else 'Recommendations')
+    end_directory(handle, cache_to_disc=False)
+    set_view_mode(view_key, content_type, is_ext)

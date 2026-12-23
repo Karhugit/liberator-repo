@@ -17,6 +17,18 @@ from core.settings import (
 
 RUN_PLUGIN = 'RunPlugin(%s)'
 CONTAINER_UPDATE = 'Container.Update(%s)'
+ACTIVATE_WINDOW = 'ActivateWindow(Videos,%s,return)'
+
+
+def _recommendations_cm_item(media_type, tmdb_id, title=''):
+    rec_url = build_url({
+        'mode': 'recommendations.item',
+        'media_type': media_type,
+        'tmdb_id': tmdb_id,
+        'title': title or '',
+    })
+    action = (ACTIVATE_WINDOW % rec_url) if external() else (CONTAINER_UPDATE % rec_url)
+    return ('[B]Recommendations[/B]', action)
 
 
 def _safe_int(val, default=0):
@@ -134,6 +146,78 @@ def _apply_common_tag(info_tag, meta, media_type, title=None):
         info_tag.setUniqueIDs(unique_ids, 'tmdb' if 'tmdb' in unique_ids else next(iter(unique_ids)))
 
 
+_VIDEO_CODEC_MAP = {
+    'HEVC': 'hevc',
+    'H265': 'hevc',
+    'H.265': 'hevc',
+    'X265': 'hevc',
+    'AVC': 'h264',
+    'H264': 'h264',
+    'H.264': 'h264',
+    'X264': 'h264',
+    'AV1': 'av1',
+    'VP9': 'vp9',
+    'MPEG4': 'mpeg4',
+    'XVID': 'mpeg4',
+    'DIVX': 'mpeg4',
+    'MPEG2': 'mpeg2video',
+}
+
+_AUDIO_CODEC_MAP = {
+    'EAC3': 'eac3',
+    'E-AC-3': 'eac3',
+    'DDP': 'eac3',
+    'DD+': 'eac3',
+    'AC3': 'ac3',
+    'AC-3': 'ac3',
+    'DD': 'ac3',
+    'AAC': 'aac',
+    'TRUEHD': 'truehd',
+    'ATMOS': 'truehd',
+    'DTS-HD': 'dtshd_ma',
+    'DTSHD': 'dtshd_ma',
+    'DTS-HD MA': 'dtshd_ma',
+    'DTS': 'dts',
+    'FLAC': 'flac',
+    'OPUS': 'opus',
+    'MP3': 'mp3',
+}
+
+
+def _apply_local_stream_details(info_tag, meta):
+    local_media = meta.get('local_media')
+    if not isinstance(local_media, dict) or not local_media:
+        return
+
+    width = _safe_int(local_media.get('width'))
+    height = _safe_int(local_media.get('height'))
+    quality = str(local_media.get('quality') or '').strip().upper()
+    if width <= 0 or height <= 0:
+        if quality in ('4K', '2160P', 'UHD'):
+            width, height = 3840, 2160
+        elif quality in ('1080P', '1080I', 'FHD'):
+            width, height = 1920, 1080
+        elif quality in ('720P', 'HD'):
+            width, height = 1280, 720
+        elif quality in ('SD', '480P', '576P'):
+            width, height = 720, 480
+
+    raw_vcodec = str(local_media.get('video_codec') or '').strip().upper()
+    vcodec = _VIDEO_CODEC_MAP.get(raw_vcodec, raw_vcodec.lower() if raw_vcodec else '')
+    raw_acodec = str(local_media.get('audio_codec') or '').strip().upper()
+    acodec = _AUDIO_CODEC_MAP.get(raw_acodec, raw_acodec.lower() if raw_acodec else '')
+
+    try:
+        import xbmc
+        if width > 0 and height > 0 and hasattr(xbmc, 'VideoStreamDetail') and hasattr(info_tag, 'addVideoStream'):
+            aspect = round(float(width) / float(height), 2)
+            info_tag.addVideoStream(xbmc.VideoStreamDetail(width=width, height=height, aspect=aspect, codec=vcodec))
+        if acodec and hasattr(xbmc, 'AudioStreamDetail') and hasattr(info_tag, 'addAudioStream'):
+            info_tag.addAudioStream(xbmc.AudioStreamDetail(codec=acodec))
+    except Exception:
+        pass
+
+
 def build_movie_item(meta, is_external=False, hide_watched=False):
     tmdb_id = meta.get('tmdb_id') or meta.get('id')
     title = meta.get('title') or ''
@@ -180,6 +264,7 @@ def build_movie_item(meta, is_external=False, hide_watched=False):
 
     info_tag = li.getVideoInfoTag()
     _apply_common_tag(info_tag, meta, 'movie', title=title)
+    _apply_local_stream_details(info_tag, meta)
     _apply_resume_and_watched(li, info_tag, meta)
     li.setProperty('IsPlayable', 'false' if open_extras else 'true')
 
@@ -193,6 +278,7 @@ def build_movie_item(meta, is_external=False, hide_watched=False):
         cm.append(('[B]Play Trailer[/B]', RUN_PLUGIN % build_url({
             'mode': 'playback.trailer', 'media_type': 'movie', 'tmdb_id': tmdb_id, 'trailer_url': meta.get('trailer', '')
         })))
+        cm.append(_recommendations_cm_item('movie', tmdb_id, title))
     cm.append(('[B]Orac Lists Manager[/B]', RUN_PLUGIN % build_url({
         'mode': 'lists.manager_choice', 'media_type': 'movie', 'tmdb_id': tmdb_id, 'icon': poster
     })))
@@ -275,6 +361,7 @@ def build_tvshow_item(meta, is_external=False, hide_watched=False, local_only=Fa
         cm.append(('[B]Play Trailer[/B]', RUN_PLUGIN % build_url({
             'mode': 'playback.trailer', 'media_type': 'tvshow', 'tmdb_id': tmdb_id, 'trailer_url': meta.get('trailer', '')
         })))
+        cm.append(_recommendations_cm_item('tvshow', tmdb_id, title))
     cm.append(('[B]Orac Lists Manager[/B]', RUN_PLUGIN % build_url({
         'mode': 'lists.manager_choice', 'media_type': 'tvshow', 'tmdb_id': tmdb_id, 'icon': poster
     })))
@@ -355,6 +442,7 @@ def build_season_item(meta, show_meta, local_only=False):
         }))
     ]
     if tmdb_id:
+        cm.append(_recommendations_cm_item('tvshow', tmdb_id, show_title))
         cm.append(('[B]Drop Show[/B]', RUN_PLUGIN % build_url({
             'mode': 'watched.drop_tvshow', 'tmdb_id': tmdb_id, 'title': show_title or 'this show'
         })))
@@ -433,6 +521,7 @@ def build_episode_item(meta, show_meta=None, include_show_prefix=False):
 
     info_tag = li.getVideoInfoTag()
     _apply_common_tag(info_tag, meta, 'episode', title=label)
+    _apply_local_stream_details(info_tag, meta)
     info_tag.setTvShowTitle(show_title)
     info_tag.setSeason(season_num)
     info_tag.setEpisode(episode_num)
@@ -452,6 +541,7 @@ def build_episode_item(meta, show_meta=None, include_show_prefix=False):
             'mode': 'tv.seasons', 'tmdb_id': tmdb_id, 'title': show_title
         })))
     if tmdb_id:
+        cm.append(_recommendations_cm_item('tvshow', tmdb_id, show_title or ep_title))
         cm.append(('[B]Drop Show[/B]', RUN_PLUGIN % build_url({
             'mode': 'watched.drop_tvshow', 'tmdb_id': tmdb_id, 'title': show_title or 'this show'
         })))

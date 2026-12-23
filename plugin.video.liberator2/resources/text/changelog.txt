@@ -1,3 +1,7 @@
+[COLOR dodgerblue][B]Version 0.1.18[/B][/COLOR]
+- Added video/audio stream details (VideoStreamDetail / AudioStreamDetail) from Orac's local_media metadata so Kodi skins display 4K / FHD / HD and codec badges on all downloaded Next Episodes and movies immediately before playback
+- Added Recommendations to the context menu for movies, TV shows, seasons, and episodes, opening unwatched TMDb-based recommendations (filtering out watched, in-progress, and dropped items) with Next Page pagination and Home Screen widget navigation support
+
 [COLOR dodgerblue][B]Version 0.1.17[/B][/COLOR]
 - Fixed Home Screen widget refresh after marking movies/seasons/episodes/shows watched or unwatched, dropping shows, updating tags, adding/removing items from lists, or finishing playback by triggering Kodi's video library refresh (`UpdateLibrary(video,special://skin/foo)`) alongside container refresh inside the addon
 - Added a dedicated External Lists section in Lists Manager (both directory view and interactive dialog) displaying all Movie and TV Show external indexes with `[Movie]` / `[TV Show]` labels, Add/Remove from Library toggling, and fixed `user=External Index` routing when opening external lists

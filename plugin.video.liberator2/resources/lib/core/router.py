@@ -90,6 +90,7 @@ ROUTES = {
     'tags.remove': ('views.tags', 'remove_tag'),
     'recommendations.movies': ('views.recommendations', 'movies'),
     'recommendations.shelf': ('views.recommendations', 'shelf'),
+    'recommendations.item': ('views.recommendations', 'item_recommendations'),
     'movies.collections': ('views.movies', 'collections'),
 
     # Indexers & Discover

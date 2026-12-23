@@ -106,6 +106,14 @@ class OracClient:
     def get_movie_recommendations(self, params=None):
         return self.get('recommendations/movies', params=params)
 
+    def get_item_recommendations(self, media_type, tmdb_id, page=1, exclude_watched=True):
+        return self.get('recommendations/item', params={
+            'media_type': media_type,
+            'tmdb_id': str(tmdb_id),
+            'page': str(page),
+            'exclude_watched': 'true' if exclude_watched else 'false',
+        })
+
     def get_reviews(self, params=None):
         return self.get('reviews', params=params)
 
