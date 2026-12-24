@@ -1,3 +1,6 @@
+[COLOR dodgerblue][B]Version 0.1.20[/B][/COLOR]
+- Fixed Add Tag crash (`AttributeError: 'str' object has no attribute 'get'`) when Orac returns plain string tag names, and filtered out tags already applied to the item in the Add Tag dialog
+
 [COLOR dodgerblue][B]Version 0.1.19[/B][/COLOR]
 - Changed Drop Show context menu on TV shows, seasons, and episodes to dynamically toggle to Undrop Show when a show is already dropped, syncing undrops back to Orac and connected providers
 - Added Support Dolby Vision Only Sources setting under Playback (and Orac Client Profiles sync) to filter out Dolby Vision-only streams while keeping DV+HDR hybrids, HDR10/HDR10+/HLG, and SDR sources (including skipping DV-only pre-downloaded episodes)

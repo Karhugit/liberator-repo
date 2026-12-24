@@ -98,6 +98,19 @@ def list_items(handle, params):
     set_view_mode(f'view.{content}', content, is_ext)
 
 
+def _extract_tag_names(resp):
+    raw_tags = resp.get('tags', []) if isinstance(resp, dict) else (resp or [])
+    names = []
+    for t in raw_tags:
+        if isinstance(t, dict):
+            name = str(t.get('tag_name') or '').strip()
+        else:
+            name = str(t or '').strip()
+        if name:
+            names.append(name)
+    return names
+
+
 def add_tag(handle, params):
     media_type = params.get('media_type', 'movie')
     tmdb_id = params.get('tmdb_id')
@@ -107,7 +120,14 @@ def add_tag(handle, params):
     try:
         client = get_orac_client()
         all_tags_resp = client.get_all_tags(details=False) or {}
-        existing = [t.get('tag_name') or t for t in all_tags_resp.get('tags', []) if t]
+        existing = _extract_tag_names(all_tags_resp)
+        try:
+            current_resp = client.get_tags_for_item(media_type, tmdb_id) or {}
+            current = set(_extract_tag_names(current_resp))
+        except OracClientError:
+            current = set()
+        if current:
+            existing = [t for t in existing if t not in current]
         options = ['+ Create New Tag'] + existing
         idx = dialog_select('Add Tag', options)
         if idx < 0:
@@ -134,7 +154,7 @@ def remove_tag(handle, params):
     try:
         client = get_orac_client()
         resp = client.get_tags_for_item(media_type, tmdb_id) or {}
-        tags = resp.get('tags', []) if isinstance(resp, dict) else resp
+        tags = _extract_tag_names(resp)
         if not tags:
             notification('No tags on this item')
             return
