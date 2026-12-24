@@ -87,8 +87,8 @@ INFO_FILTER_DEFS = (
 )
 
 _RE_DV = re.compile(r'(?<![a-z0-9])(dolby[\s._-]?vision|dovi|dv)(?![a-z0-9])')
-_RE_HDR10P = re.compile(r'(?<![a-z0-9])hdr[\s._-]?10(?:\+|plus)(?![a-z0-9])')
-_RE_HDR = re.compile(r'(?<![a-z0-9])hdr(?!ip)(?:10)?(?![a-z0-9])')
+_RE_HDR10P = re.compile(r'(?<![a-z0-9])hdr[\s._-]?10(?:\+|plus|p)(?![a-z0-9])')
+_RE_HDR = re.compile(r'(?<![a-z0-9])(hdr(?!ip)(?:[\s._-]?10)?|hlg)(?![a-z0-9])')
 
 _RE_REMUX = re.compile(r'(?<![a-z0-9])(remux|bdremux)(?![a-z0-9])')
 _RE_BLURAY = re.compile(r'(?<![a-z0-9])(blu[\s._-]?ray|bdrip|bd[\s._-]?rip|brrip)(?![a-z0-9])')

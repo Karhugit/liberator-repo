@@ -94,3 +94,17 @@ def drop_tvshow(handle, params):
     except OracClientError as exc:
         logger('Watched', f'drop_tvshow failed: {exc}')
         notification(f'Failed to drop show: {exc}')
+
+
+def undrop_tvshow(handle, params):
+    tmdb_id = int(params['tmdb_id'])
+    title = params.get('title', 'this show')
+    if not dialog_confirm('Undrop Show', f'Are you sure you want to undrop [B]{title}[/B]?'):
+        return
+    try:
+        get_orac_client().undrop_tvshow({'type': 'tvshow', 'tmdb_id': tmdb_id})
+        notification(f'Undropped {title}')
+        refresh_widgets()
+    except OracClientError as exc:
+        logger('Watched', f'undrop_tvshow failed: {exc}')
+        notification(f'Failed to undrop show: {exc}')

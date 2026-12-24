@@ -78,6 +78,7 @@ PROFILE_MANAGED_KEYS = (
     'autoplay_episodes',
     'orac.strict_dedupe',
     'orac.use_local_files',
+    'orac.allow_dv_only',
     'orac.skip_intro',
     'nextep.auto_prompt',
     'nextep.prompt_seconds',
@@ -215,6 +216,10 @@ def strict_dedupe():
 
 def use_local_files():
     return get_bool('orac.use_local_files', True)
+
+
+def allow_dv_only():
+    return get_bool('orac.allow_dv_only', True)
 
 
 def skip_intro():

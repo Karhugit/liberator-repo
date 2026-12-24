@@ -313,6 +313,14 @@
                     </dependencies>
                     <control type="toggle"/>
                 </setting>
+                <setting id="orac.allow_dv_only" type="boolean" label="32209">
+                    <level>0</level>
+                    <default>true</default>
+                    <dependencies>
+                        <dependency type="enable" setting="orac_profile.enabled" operator="is">false</dependency>
+                    </dependencies>
+                    <control type="toggle"/>
+                </setting>
                 <setting id="orac.skip_intro" type="boolean" label="32205">
                     <level>0</level>
                     <default>false</default>

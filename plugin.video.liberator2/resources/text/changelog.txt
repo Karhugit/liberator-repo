@@ -1,3 +1,8 @@
+[COLOR dodgerblue][B]Version 0.1.19[/B][/COLOR]
+- Changed Drop Show context menu on TV shows, seasons, and episodes to dynamically toggle to Undrop Show when a show is already dropped, syncing undrops back to Orac and connected providers
+- Added Support Dolby Vision Only Sources setting under Playback (and Orac Client Profiles sync) to filter out Dolby Vision-only streams while keeping DV+HDR hybrids, HDR10/HDR10+/HLG, and SDR sources (including skipping DV-only pre-downloaded episodes)
+- Skipped local /prepare spin-up check and "Waking local drive..." splash for SSD local sources (retaining wake-up handling for platter drives)
+
 [COLOR dodgerblue][B]Version 0.1.18[/B][/COLOR]
 - Added video/audio stream details (VideoStreamDetail / AudioStreamDetail) from Orac's local_media metadata so Kodi skins display 4K / FHD / HD and codec badges on all downloaded Next Episodes and movies immediately before playback
 - Added Recommendations to the context menu for movies, TV shows, seasons, and episodes, opening unwatched TMDb-based recommendations (filtering out watched, in-progress, and dropped items) with Next Page pagination and Home Screen widget navigation support

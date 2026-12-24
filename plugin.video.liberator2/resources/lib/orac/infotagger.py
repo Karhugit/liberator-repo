@@ -31,6 +31,16 @@ def _recommendations_cm_item(media_type, tmdb_id, title=''):
     return ('[B]Recommendations[/B]', action)
 
 
+def _drop_cm_item(tmdb_id, title, is_dropped):
+    if is_dropped:
+        return ('[B]Undrop Show[/B]', RUN_PLUGIN % build_url({
+            'mode': 'watched.undrop_tvshow', 'tmdb_id': tmdb_id, 'title': title or 'this show'
+        }))
+    return ('[B]Drop Show[/B]', RUN_PLUGIN % build_url({
+        'mode': 'watched.drop_tvshow', 'tmdb_id': tmdb_id, 'title': title or 'this show'
+    }))
+
+
 def _safe_int(val, default=0):
     try:
         return int(val) if val is not None else default
@@ -376,9 +386,8 @@ def build_tvshow_item(meta, is_external=False, hide_watched=False, local_only=Fa
     cm.append((f'[B]{watch_label}[/B]', RUN_PLUGIN % build_url({
         'mode': 'watched.tvshow', 'action': watch_action, 'tmdb_id': tmdb_id
     })))
-    cm.append(('[B]Drop Show[/B]', RUN_PLUGIN % build_url({
-        'mode': 'watched.drop_tvshow', 'tmdb_id': tmdb_id, 'title': title
-    })))
+    if tmdb_id:
+        cm.append(_drop_cm_item(tmdb_id, title, bool(meta.get('dropped'))))
     li.addContextMenuItems(cm)
 
     return primary_url, li, is_folder
@@ -443,9 +452,8 @@ def build_season_item(meta, show_meta, local_only=False):
     ]
     if tmdb_id:
         cm.append(_recommendations_cm_item('tvshow', tmdb_id, show_title))
-        cm.append(('[B]Drop Show[/B]', RUN_PLUGIN % build_url({
-            'mode': 'watched.drop_tvshow', 'tmdb_id': tmdb_id, 'title': show_title or 'this show'
-        })))
+        is_dropped = bool(show_meta.get('show_dropped') or meta.get('dropped'))
+        cm.append(_drop_cm_item(tmdb_id, show_title, is_dropped))
     li.addContextMenuItems(cm)
     return url, li, True
 
@@ -542,8 +550,7 @@ def build_episode_item(meta, show_meta=None, include_show_prefix=False):
         })))
     if tmdb_id:
         cm.append(_recommendations_cm_item('tvshow', tmdb_id, show_title or ep_title))
-        cm.append(('[B]Drop Show[/B]', RUN_PLUGIN % build_url({
-            'mode': 'watched.drop_tvshow', 'tmdb_id': tmdb_id, 'title': show_title or 'this show'
-        })))
+        is_dropped = bool(meta.get('dropped') or meta.get('show_dropped') or show_meta.get('show_dropped'))
+        cm.append(_drop_cm_item(tmdb_id, show_title, is_dropped))
     li.addContextMenuItems(cm)
     return url, li, False

@@ -80,6 +80,7 @@ ROUTES = {
     'watched.season': ('playback.watched', 'mark_season'),
     'watched.episode': ('playback.watched', 'mark_episode'),
     'watched.drop_tvshow': ('playback.watched', 'drop_tvshow'),
+    'watched.undrop_tvshow': ('playback.watched', 'undrop_tvshow'),
 
     # Search, Tags, Recommendations, Collections
     'search.query': ('views.search', 'query'),

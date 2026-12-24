@@ -32,6 +32,7 @@ def _show_meta_dict(show_data, tmdb_id):
         'show_fanart': show_data.get('fanart_path') or FANART_PATH,
         'show_clearlogo': show_data.get('clearlogo_path', ''),
         'show_landscape': show_data.get('landscape_path', ''),
+        'show_dropped': bool(show_data.get('dropped')),
     }
 
 

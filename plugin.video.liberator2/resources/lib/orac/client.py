@@ -130,6 +130,9 @@ class OracClient:
     def drop_tvshow(self, params=None):
         return self.put('drop_tvshow', params=params)
 
+    def undrop_tvshow(self, params=None):
+        return self.put('undrop_tvshow', params=params)
+
     # --- Scraping & Playback ---
     def scrape(self, params=None):
         return self.get('scrape', params=params)

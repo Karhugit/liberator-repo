@@ -234,6 +234,10 @@ msgctxt "#32208"
 msgid "Use Local Orac Files"
 msgstr ""
 
+msgctxt "#32209"
+msgid "Support Dolby Vision Only Sources"
+msgstr ""
+
 msgctxt "#32300"
 msgid "Source Appearance"
 msgstr ""

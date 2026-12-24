@@ -2,6 +2,7 @@
 from datetime import date
 import math
 import os
+import re
 import threading
 import time
 from urllib.parse import parse_qsl, unquote, urlsplit
@@ -17,12 +18,31 @@ from core.kodi import (
     notification,
     play_trailer,
 )
-from core.settings import autoplay_enabled, strict_dedupe, trakt_user, use_local_files
+from core.settings import allow_dv_only, autoplay_enabled, strict_dedupe, trakt_user, use_local_files
 from orac.client import OracClientError, get_orac_client
 from playback.player import PLAYBACK_META_PROP, play_and_verify
 from windows.sources import SourcesPlayback, SourcesResults
 
 QUALITY_RANK = {'4k': 4, '2160p': 4, '1080p': 3, '720p': 2, 'sd': 1}
+
+_RE_DV = re.compile(r'(?<![a-z0-9])(dolby[\s._-]?vision|dovi|dv)(?![a-z0-9])', re.IGNORECASE)
+_RE_HDR_COMPAT = re.compile(r'(?<![a-z0-9])(hdr(?!ip)(?:[\s._-]?10(?:p|plus|\+)?)?|hlg)(?![a-z0-9])', re.IGNORECASE)
+
+
+def _is_dv_only_source(item):
+    """Returns True when a source is tagged Dolby Vision without HDR/HDR10/HDR10+/HLG compatibility."""
+    if not isinstance(item, dict):
+        return False
+    parts = [
+        str(item.get(k) or '')
+        for k in ('name', 'display_name', 'release_name', 'extraInfo', 'info')
+    ]
+    for path_key in ('local_path', 'file_path'):
+        raw_path = item.get(path_key)
+        if raw_path:
+            parts.append(os.path.basename(str(raw_path)))
+    haystack = ' '.join(parts)
+    return bool(_RE_DV.search(haystack)) and not bool(_RE_HDR_COMPAT.search(haystack))
 
 
 def _fail_resolve(handle):
@@ -211,6 +231,7 @@ def _build_scrape_params(meta):
         'tvdb_id': meta.get('tvdb_id', 0),
         'strict_dedupe': str(strict_dedupe()).lower(),
         'use_local': str(use_local_files()).lower(),
+        'allow_dv_only': str(allow_dv_only()).lower(),
         'orac_scraping': 'true',
     }
     if meta['media_type'] == 'episode':
@@ -354,12 +375,13 @@ def _extract_local_file_path(url_str):
     return None
 
 
-def _prepare_local_stream(client, file_path, meta, splash=None, timeout=45.0):
+def _prepare_local_stream(client, file_path, meta, splash=None, timeout=45.0, is_platter=True):
     """Wakes sleeping platter drives via Orac /prepare before handing stream URLs to Kodi."""
     if not file_path:
         return 'ready', None
 
     prep_box = {'res': None}
+    status_prefix = 'Waking local drive...' if is_platter else 'Opening local file...'
 
     def _do_prepare():
         prep_box['res'] = client.prepare_local_file(file_path, timeout=timeout)
@@ -389,10 +411,10 @@ def _prepare_local_stream(client, file_path, meta, splash=None, timeout=45.0):
                 created_splash.update_resolver(
                     text=f'ORAC LOCAL[CR]{filename}',
                     percent=0,
-                    status_text=f'Waking local drive... ({int(elapsed)}s)',
+                    status_text=f'{status_prefix} ({int(elapsed)}s)',
                 )
         else:
-            splash.update_resolver(status_text=f'Waking local drive... ({int(elapsed)}s)')
+            splash.update_resolver(status_text=f'{status_prefix} ({int(elapsed)}s)')
         xbmc.sleep(50)
 
     res = prep_box['res'] or {}
@@ -487,45 +509,52 @@ def play(handle, params):
         ):
             local_ep = client.lookup_local_episode(tmdb_id, params['season'], params['episode'])
             if local_ep and local_ep.get('found') and local_ep.get('stream_url'):
-                raw_url = local_ep['stream_url']
-                local_stream_url = f'{client.base_url}{raw_url}' if raw_url.startswith('/') else raw_url
-                logger('Sources', f"Playing pre-downloaded local episode directly (zero-scrape): {local_ep.get('release_name')}")
-                file_path = local_ep.get('file_path') or _extract_local_file_path(raw_url)
-                prep_status, wake_splash = _prepare_local_stream(client, file_path, meta, splash=None, timeout=45.0)
-                if prep_status == 'cancelled':
-                    if wake_splash:
-                        wake_splash.close()
-                    clear_property(PLAYBACK_META_PROP)
-                    if not handle_used:
-                        _fail_resolve(handle)
-                    return
-                if prep_status == 'ready':
-                    if wake_splash:
-                        wake_splash.set_busy_spinner(False)
-                        wake_splash.update_resolver(percent=0, remaining_seconds=25)
-                    status, handle_used = play_and_verify(
-                        handle,
-                        local_stream_url,
-                        meta,
-                        splash=wake_splash,
-                        handle_used=handle_used,
-                        force_direct_play=force_direct_play,
-                        timeout_seconds=25.0,
-                    )
-                    if wake_splash:
-                        wake_splash.close()
-                    if status == 'started':
-                        return
-                    if status == 'cancelled':
+                if not allow_dv_only() and _is_dv_only_source(local_ep):
+                    logger('Sources', f"Skipping pre-downloaded DV-only local episode: {local_ep.get('release_name')}")
+                else:
+                    raw_url = local_ep['stream_url']
+                    local_stream_url = f'{client.base_url}{raw_url}' if raw_url.startswith('/') else raw_url
+                    logger('Sources', f"Playing pre-downloaded local episode directly (zero-scrape): {local_ep.get('release_name')}")
+                    file_path = local_ep.get('file_path') or _extract_local_file_path(raw_url)
+                    is_platter = bool(local_ep.get('is_platter', False))
+                    if is_platter:
+                        prep_status, wake_splash = _prepare_local_stream(client, file_path, meta, splash=None, timeout=45.0, is_platter=True)
+                    else:
+                        prep_status, wake_splash = 'ready', None
+                    if prep_status == 'cancelled':
+                        if wake_splash:
+                            wake_splash.close()
                         clear_property(PLAYBACK_META_PROP)
                         if not handle_used:
                             _fail_resolve(handle)
                         return
-                    logger('Sources', f'Local download playback failed ({status}), falling back to Orac scrape')
-                else:
-                    if wake_splash:
-                        wake_splash.close()
-                    logger('Sources', f'Local download prepare returned {prep_status}, falling back to Orac scrape')
+                    if prep_status == 'ready':
+                        if wake_splash:
+                            wake_splash.set_busy_spinner(False)
+                            wake_splash.update_resolver(percent=0, remaining_seconds=25)
+                        status, handle_used = play_and_verify(
+                            handle,
+                            local_stream_url,
+                            meta,
+                            splash=wake_splash,
+                            handle_used=handle_used,
+                            force_direct_play=force_direct_play,
+                            timeout_seconds=25.0,
+                        )
+                        if wake_splash:
+                            wake_splash.close()
+                        if status == 'started':
+                            return
+                        if status == 'cancelled':
+                            clear_property(PLAYBACK_META_PROP)
+                            if not handle_used:
+                                _fail_resolve(handle)
+                            return
+                        logger('Sources', f'Local download playback failed ({status}), falling back to Orac scrape')
+                    else:
+                        if wake_splash:
+                            wake_splash.close()
+                        logger('Sources', f'Local download prepare returned {prep_status}, falling back to Orac scrape')
 
         splash = SourcesPlayback('sources_playback.xml', meta=meta)
         splash.show()
@@ -558,10 +587,20 @@ def play(handle, params):
         scrape_resp = scrape_box['resp'] or {}
 
         raw_results = scrape_resp.get('results', []) if scrape_resp.get('success') else []
+        client_filtered_dv = 0
+        if not allow_dv_only() and raw_results:
+            before_count = len(raw_results)
+            raw_results = [r for r in raw_results if not _is_dv_only_source(r)]
+            client_filtered_dv = before_count - len(raw_results)
+            if client_filtered_dv:
+                logger('Sources', f'Filtered out {client_filtered_dv} DV-only source(s) client-side')
         if not raw_results:
             splash.close()
             splash = None
-            notification('No sources found.')
+            if client_filtered_dv > 0 or int(scrape_resp.get('filtered_dv_only') or 0) > 0:
+                notification('No compatible non-Dolby Vision sources found.')
+            else:
+                notification('No sources found.')
             _fail_resolve(handle)
             return
 
@@ -609,9 +648,12 @@ def play(handle, params):
             splash.set_busy_spinner(True)
             local_file_path = candidate.get('local_path') or _extract_local_file_path(candidate.get('url', ''))
             is_local_item = bool(candidate.get('is_local')) or bool(local_file_path)
+            is_platter_item = bool(candidate.get('is_platter', False))
             is_en = _is_easynews_item(candidate, candidate.get('url', ''))
-            if is_local_item:
+            if is_local_item and is_platter_item:
                 probe_msg = 'Waking local drive...'
+            elif is_local_item:
+                probe_msg = 'Opening local file...'
             elif is_en:
                 probe_msg = 'Checking Easynews stream...'
             else:
@@ -653,8 +695,8 @@ def play(handle, params):
                 logger('Sources', f'Source {idx}/{total} skipped or failed to resolve, trying next source')
                 continue
 
-            if is_local_item and local_file_path:
-                prep_status, _ = _prepare_local_stream(client, local_file_path, meta, splash=splash, timeout=45.0)
+            if is_local_item and is_platter_item and local_file_path:
+                prep_status, _ = _prepare_local_stream(client, local_file_path, meta, splash=splash, timeout=45.0, is_platter=True)
                 if prep_status == 'cancelled':
                     cancelled = True
                     break
